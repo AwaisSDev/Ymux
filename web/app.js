@@ -20,10 +20,12 @@ function h(tag, attrs = {}, ...kids) {
 // ---------------------------------------------------------------- icons
 // The OpenAI icon pack first, Lucide for anything it doesn't have.
 const OAI = {
-  sidebar: "sidebar", "panel-left": "sidebar", search: "search", new: "newChat", plus: "plus",
-  terminal: "codeX", "square-terminal": "codeX", sparkles: "starts", agents: "agents", bell: "notifications",
-  close: "console", x: "console", more: "more", settings: "settings", folder: "files",
-  external: "launch", "arrow-up-right": "launch", openai: "openai", research: "deepSearch",
+  sidebar: "sidebar", "panel-left": "sidebar", search: "search", plus: "plus", new: "plus",
+  terminal: "svgexport-11", "square-terminal": "svgexport-11", sparkles: "starts-1", agents: "svgexport-31",
+  bell: "notifications", close: "console", x: "console", more: "more", ellipsis: "more", settings: "settings",
+  folder: "files", external: "launch", "arrow-up-right": "launch", openai: "openai-logo", research: "deepSearch",
+  "chevron-right": "arrowR", "chevron-down": "downArrow", pencil: "newChat", cache: "data", zap: "data",
+  trash: "delete", messages: "messages", "arrow-up": "arrowUp", reload: "svgexport-12",
 };
 function icon(name, cls = "") {
   const s = document.createElementNS(NS, "svg");
@@ -51,7 +53,7 @@ function brand(name) {
 }
 function agentIcon(agent) {
   if (agent === "claude") return brand("claude") || icon("sparkles");
-  if (agent === "codex") return icon("openai");
+  if (agent === "codex") return brand("codex") || icon("openai");
   if (agent === "gemini") return brand("gemini") || icon("sparkles");
   if (agent === "shell" || agent === "program") return icon("terminal");
   return icon("agents");
@@ -420,7 +422,7 @@ function renderSidebar() {
   const c = state.cache;
   const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n));
   const line = !state.proxy_url ? "Cache proxy off" : c.prompt_tokens ? `${Math.round((c.cache_read / c.prompt_tokens) * 100)}% cached · ${fmt(c.cache_read)} · $${c.cost_usd.toFixed(2)}` : "Cache: no API calls yet";
-  $("#cache-line").replaceChildren(icon("zap"), h("span", {}, line));
+  $("#cache-line").replaceChildren(icon("cache"), h("span", {}, line));
 }
 function renderTopbar() {
   const w = activeWs();
@@ -573,7 +575,7 @@ const COMMANDS = () => [
   { icon: "new", label: "New terminal", key: "Ctrl ⇧ D", run: () => newPane({ split: "right" }) },
   { icon: "rows-2", label: "New terminal below", key: "Ctrl ⇧ E", run: () => newPane({ split: "down" }) },
   { icon: "sparkles", label: "New Claude Code", key: "Ctrl ⇧ A", run: () => newPane({ cmd: ["claude"], split: "right" }) },
-  { icon: "openai", label: "New Codex", run: () => newPane({ cmd: ["codex"], split: "right" }) },
+  { icon: "codex", label: "New Codex", run: () => newPane({ cmd: ["codex"], split: "right" }) },
   { icon: "agents", label: "New Gemini CLI", run: () => newPane({ cmd: ["gemini"], split: "right" }) },
   { icon: "folder", label: "New workspace", key: "Ctrl ⇧ T", run: () => newWorkspace() },
   { icon: "bell", label: "Jump to what needs you", key: "Ctrl ⇧ U", run: jumpToAttention },
@@ -584,10 +586,10 @@ const COMMANDS = () => [
   { icon: "close", label: "Close pane", key: "Ctrl ⇧ W", run: () => { const w = activeWs(); w && w.focus && call("pane.close", { pane: w.focus }); } },
   { icon: "sidebar", label: "Toggle sidebar", key: "Ctrl ⇧ S", run: toggleSidebar },
   { icon: theme() === "dark" ? "sun" : "moon", label: theme() === "dark" ? "Light theme" : "Dark theme", key: "Ctrl ⇧ L", run: () => setTheme(theme() === "dark" ? "light" : "dark") },
-  { icon: "zap", label: "Cache: optimize requests without breakpoints", run: () => call("cache.config", { mode: "optimize" }).then(() => toast("Cache", "Optimize mode on")) },
-  { icon: "zap", label: "Cache: observe only", run: () => call("cache.config", { mode: "observe" }).then(() => toast("Cache", "Observe mode")) },
-  { icon: "zap", label: "Cache: keep idle panes warm", run: () => call("cache.config", { keepalive: true }).then(() => toast("Cache", "Keep-alive on")) },
-  { icon: "zap", label: "Cache: stop keep-alive", run: () => call("cache.config", { keepalive: false }).then(() => toast("Cache", "Keep-alive off")) },
+  { icon: "cache", label: "Cache: optimize requests without breakpoints", run: () => call("cache.config", { mode: "optimize" }).then(() => toast("Cache", "Optimize mode on")) },
+  { icon: "cache", label: "Cache: observe only", run: () => call("cache.config", { mode: "observe" }).then(() => toast("Cache", "Observe mode")) },
+  { icon: "cache", label: "Cache: keep idle panes warm", run: () => call("cache.config", { keepalive: true }).then(() => toast("Cache", "Keep-alive on")) },
+  { icon: "cache", label: "Cache: stop keep-alive", run: () => call("cache.config", { keepalive: false }).then(() => toast("Cache", "Keep-alive off")) },
   { icon: "close", label: "Quit ymux", run: () => { if (confirm("Quit ymux and close every terminal?")) send({ t: "call", id: callId++, method: "app.quit", params: {} }); } },
 ];
 let palSel = 0;
@@ -617,7 +619,7 @@ function renderPalette() {
     class: `pal-item${i === palSel ? " sel" : ""}`,
     onmousemove: () => { if (palSel !== i) { palSel = i; renderPalette(); } },
     onmousedown: (e) => { e.preventDefault(); closePalette(); c.run(); },
-  }, icon(c.icon), c.label, c.key ? h("span", { class: "k kbd" }, c.key) : null)));
+  }, c.icon === "codex" ? (brand("codex") || icon("openai")) : icon(c.icon), c.label, c.key ? h("span", { class: "k kbd" }, c.key) : null)));
 }
 $("#palette-input").addEventListener("input", () => { palSel = 0; renderPalette(); });
 $("#palette-input").addEventListener("keydown", (e) => {
