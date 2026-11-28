@@ -582,6 +582,8 @@ impl Tui {
         lines.push(Line::from(spans));
         if !detail.is_empty() {
           self.sidebar_hits.push((r.y + lines.len() as u16, p.id.clone()));
+          let max = r.width.saturating_sub(8) as usize;
+          let detail = if detail.chars().count() > max { format!("{}…", detail.chars().take(max.saturating_sub(1)).collect::<String>()) } else { detail };
           lines.push(Line::from(Span::styled(format!("      {detail}"), Style::default().fg(Color::DarkGray))));
         }
         if !pills.is_empty() {
