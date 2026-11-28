@@ -26,7 +26,7 @@ fn conpty_pane_round_trip() {
   let (code, _) = ymux(&pipe, &["wait", &pane, "--until", "text", "--pattern", &format!("ready-{pane}"), "--timeout", "20"]);
   assert_eq!(code, 0, "pane never printed its id");
   ymux(&pipe, &["send", &pane, "echo sum-%NUMBER_OF_PROCESSORS%-ok", "--enter"]);
-  let (code, _) = ymux(&pipe, &["wait", &pane, "--until", "text", "--pattern", "-ok", "--timeout", "20"]);
+  let (code, _) = ymux(&pipe, &["wait", &pane, "--until", "text", "--pattern=sum-", "--timeout", "20"]);
   assert_eq!(code, 0);
   let (_, text) = ymux(&pipe, &["read", &pane, "-n", "20"]);
   assert!(text.contains("sum-"), "{text}");
