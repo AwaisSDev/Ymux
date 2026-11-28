@@ -1,0 +1,38 @@
+[package]
+name = "ymux"
+version = "0.1.0"
+edition = "2024"
+description = "A terminal multiplexer for AI coding agents: Windows-first, cache-aware, with agent-to-agent messaging"
+license = "MIT"
+
+[[bin]]
+name = "ymux"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0.105"
+bytes = "1.12.2"
+clap = { version = "4.6.10", features = ["derive", "env"] }
+crossterm = "0.29.0"
+futures-util = "0.3.34"
+http-body-util = "0.1.5"
+hyper = { version = "1.13.0", features = ["server", "http1"] }
+hyper-util = { version = "0.1.21", features = ["tokio"] }
+interprocess = { version = "2.4.10", features = ["tokio"] }
+portable-pty = "0.9.0"
+ratatui = "0.30.2"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util", "io-std", "signal"] }
+vt100 = "0.18.1"
+
+[target.'cfg(windows)'.dependencies]
+reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "stream"] }
+
+[target.'cfg(not(windows))'.dependencies]
+libc = "0.2"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "stream", "http2"] }
+
+[profile.release]
+lto = "thin"
+strip = true
