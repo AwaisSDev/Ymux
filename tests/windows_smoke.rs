@@ -29,7 +29,8 @@ fn conpty_pane_round_trip() {
   let (code, _) = ymux(&pipe, &["wait", &pane, "--until", "text", "--pattern=sum-", "--timeout", "20"]);
   assert_eq!(code, 0);
   let (_, text) = ymux(&pipe, &["read", &pane, "-n", "20"]);
-  assert!(text.contains("sum-"), "{text}");
+  // The expanded output, not just the echoed command line.
+  assert!(text.lines().any(|l| l.trim().starts_with("sum-") && l.trim().ends_with("-ok") && !l.contains('%')), "{text}");
   let (code, _) = ymux(&pipe, &["msg", "--to", &pane, "--mode", "inbox", "hello"]);
   assert_eq!(code, 0);
   let (_, inbox) = ymux(&pipe, &["--json", "inbox", "--pane", &pane]);
