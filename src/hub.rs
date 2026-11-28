@@ -23,6 +23,8 @@ use crate::pane::{Agent, Pane, PaneSink, Pill, Reported, SpawnSpec, State, TermE
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+static WINDOWS_BUILD: std::sync::LazyLock<Option<u32>> = std::sync::LazyLock::new(crate::conpty::windows_build);
+
 #[derive(Clone, Debug)]
 pub struct HubConfig {
   pub socket: String,
@@ -79,6 +81,10 @@ struct HubState {
   /// Browser panes: id -> url. They live in layouts like terminals.
   browsers: HashMap<String, String>,
   next_browser: u64,
+  /// Set by the GUI: the terminal size (rows, cols) of a pane that fills the
+  /// whole stage. New panes start at their final size, because a resize
+  /// right after start garbles full-screen programs on older ConPTY.
+  gui_size: Option<(u16, u16)>,
 }
 
 pub struct Hub {
@@ -232,6 +238,7 @@ impl Hub {
         viewport: Rect::new(0, 0, 160, 45),
         browsers: HashMap::new(),
         next_browser: 1,
+        gui_size: None,
       }),
       cache,
       events,
@@ -396,6 +403,11 @@ impl Hub {
       let id = format!("p{}", st.next_pane);
       st.next_pane += 1;
       let viewport = st.viewport;
+      let gui = st.gui_size;
+      let target_size = {
+        let ws = &st.workspaces[wi];
+        o.target.clone().or_else(|| ws.focus.clone()).and_then(|t| st.panes.get(&t).map(|p| p.size()))
+      };
       let target_rect = {
         let ws = &st.workspaces[wi];
         let target = o.target.clone().or_else(|| ws.focus.clone());
@@ -408,8 +420,10 @@ impl Hub {
         }
       }
       let ws = &mut st.workspaces[wi];
-      let split = o.split.unwrap_or(match target_rect {
-        Some((_, r)) if (r.w as u32) < (r.h as u32) * 2 + 10 => Split::Down,
+      let split = o.split.unwrap_or(match (gui, target_size, target_rect) {
+        (Some(_), Some((r, c)), _) if (c as u32) < (r as u32) * 2 + 10 => Split::Down,
+        (Some(_), _, _) => Split::Right,
+        (None, _, Some((_, r))) if (r.w as u32) < (r.h as u32) * 2 + 10 => Split::Down,
         _ => Split::Right,
       });
       match (&mut ws.layout, o.target.clone().or_else(|| ws.focus.clone())) {
@@ -428,7 +442,18 @@ impl Hub {
       }
       let rect = ws.layout.as_ref().unwrap().rects(viewport).into_iter().find(|(p, _)| *p == id).map(|(_, r)| r).unwrap_or(viewport);
       let cwd = o.cwd.clone().unwrap_or_else(|| ws.cwd.clone());
-      (id, ws.id.clone(), cwd, rect.h.saturating_sub(2), rect.w.saturating_sub(2))
+      let (rows, cols) = match (gui, target_size, ws.layout.as_ref().map(|l| l.panes().len()).unwrap_or(0)) {
+        // GUI: half of the pane being split (a gutter and a pane header
+        // are taken out), or the whole stage for a workspace's first pane.
+        (Some((gr, gc)), _, 1) => (gr, gc),
+        (Some(_), Some((r, c)), _) => match split {
+          Split::Right => (r, c.saturating_sub(1) / 2),
+          Split::Down => (r.saturating_sub(3) / 2, c),
+        },
+        (Some((gr, gc)), None, _) => (gr, gc),
+        (None, _, _) => (rect.h.saturating_sub(2), rect.w.saturating_sub(2)),
+      };
+      (id, ws.id.clone(), cwd, rows, cols)
     };
 
     let agent = Agent::detect(&o.argv);
@@ -637,6 +662,13 @@ impl Hub {
   pub fn relayout_all(&self) {
     let jobs: Vec<(Arc<Pane>, Rect)> = {
       let st = self.state.lock().unwrap();
+      // In the GUI each terminal reports its own size; laying panes out on
+      // the TUI grid here would resize them behind its back.
+      if st.gui_size.is_some() {
+        drop(st);
+        self.dirty.store(true, Ordering::Relaxed);
+        return;
+      }
       let vp = st.viewport;
       st.workspaces
         .iter()
@@ -947,6 +979,14 @@ impl Hub {
     Ok(id)
   }
 
+  pub fn set_gui_size(&self, rows: u16, cols: u16) {
+    self.state.lock().unwrap().gui_size = Some((rows.max(4), cols.max(20)));
+  }
+
+  pub fn workspace_count(&self) -> usize {
+    self.state.lock().unwrap().workspaces.len()
+  }
+
   /// Everything a GUI draws, in one snapshot.
   pub fn ui_state(&self) -> Value {
     let (wss, active, browsers, notes) = {
@@ -978,6 +1018,7 @@ impl Hub {
       "workspaces": workspaces,
       "notifications": notes,
       "proxy_url": self.cfg.proxy_url,
+      "platform": {"os": std::env::consts::OS, "conpty": crate::conpty::kind(), "windows_build": *WINDOWS_BUILD},
       "cache": {"cost_usd": spent, "no_cache_cost_usd": without, "cache_read": read, "prompt_tokens": prompt, "mode": self.cache.config().mode, "keepalive": self.cache.config().keepalive},
     })
   }

@@ -29,7 +29,7 @@ tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "time", "
 vt100 = "0.18.1"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_System_Console"] }
+windows-sys = { version = "0.61.2", features = ["Win32_System_Console", "Win32_System_LibraryLoader"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "stream"] }
 
 [target.'cfg(not(windows))'.dependencies]

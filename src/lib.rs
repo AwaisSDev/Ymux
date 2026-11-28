@@ -8,6 +8,7 @@
 pub mod app;
 pub mod cache;
 pub mod cli;
+pub mod conpty;
 pub mod hooks;
 pub mod hub;
 pub mod ipc;

@@ -51,6 +51,9 @@ pub struct Web {
   pub hub: Arc<Hub>,
   pub token: String,
   pub quit: Arc<Notify>,
+  /// The first pane's command, started once the window has measured itself
+  /// (so it starts at its final size).
+  pub first: Arc<std::sync::Mutex<Option<Vec<String>>>>,
 }
 
 /// A random token from the OS (no extra crate: the std hasher's keys are
@@ -214,6 +217,12 @@ async fn session(web: Web, socket: WebSocket) {
           let _ = p.write_input(d.as_bytes());
         }
       }
+      "hello" => {
+        let rows = v["rows"].as_u64().unwrap_or(30) as u16;
+        let cols = v["cols"].as_u64().unwrap_or(100) as u16;
+        web.hub.set_gui_size(rows, cols);
+        start_first(&web);
+      }
       "resize" => {
         if let Some(p) = web.hub.pane(&pane_id) {
           let rows = v["rows"].as_u64().unwrap_or(24) as u16;
@@ -247,6 +256,19 @@ async fn session(web: Web, socket: WebSocket) {
   }
   state_task.abort();
   writer.abort();
+}
+
+/// Opens the first workspace if it is still pending.
+pub fn start_first(web: &Web) {
+  let argv = web.first.lock().unwrap().take();
+  if let Some(argv) = argv {
+    if web.hub.workspace_count() == 0 {
+      let r = web.hub.new_workspace(None, None, crate::hub::NewPane { argv, focus: true, proxy: true, ..Default::default() }, true);
+      if let Err(e) = r {
+        web.hub.notify(None, "could not start the first pane", &format!("{e:#}"));
+      }
+    }
+  }
 }
 
 pub async fn serve(listener: tokio::net::TcpListener, web: Web) {

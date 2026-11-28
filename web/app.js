@@ -121,6 +121,7 @@ function connect() {
   ws.onopen = () => {
     $("#conn").classList.add("hidden");
     for (const id of terms.keys()) send({ t: "sub", p: id });
+    sendHello();
   };
   ws.onclose = () => {
     $("#conn").classList.remove("hidden");
@@ -163,14 +164,52 @@ const pillColor = (c) => PILL[c] || (c && c.startsWith("#") ? c : "#9b9b98");
 const hostOf = (u) => { try { return new URL(u).host || u; } catch { return u; } };
 
 // ---------------------------------------------------------------- terminals
+const TERM_OPTS = () => ({
+  fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--mono"),
+  fontSize: 13, lineHeight: 1.2,
+});
+// Tells xterm.js it is behind ConPTY so it leaves reflow to ConPTY.
+function windowsPty() {
+  const p = state && state.platform;
+  if (!p || p.os !== "windows") return undefined;
+  return { backend: "conpty", buildNumber: p.windows_build || 19045 };
+}
+// The terminal size of a pane filling the whole stage, measured with a
+// hidden probe laid out exactly like a real pane.
+function measureStage() {
+  const probe = h("div", { class: "pane", style: "position:absolute;inset:0;visibility:hidden;pointer-events:none" }, h("div", { class: "pane-head" }), h("div", { class: "term" }));
+  $("#stage").append(probe);
+  try {
+    const t = new Terminal(TERM_OPTS());
+    const fit = new FitAddon.FitAddon();
+    t.loadAddon(fit);
+    t.open(probe.querySelector(".term"));
+    const d = fit.proposeDimensions();
+    t.dispose();
+    return d && d.rows > 0 && d.cols > 0 ? d : null;
+  } catch {
+    return null;
+  } finally {
+    probe.parentNode && probe.parentNode.removeChild(probe);
+  }
+}
+// The server starts the first pane (and sizes new ones) from this, so
+// programs start at their final size instead of being resized right away.
+function sendHello() {
+  const go = () => {
+    const d = measureStage();
+    send(d ? { t: "hello", rows: d.rows, cols: d.cols } : { t: "hello", rows: 30, cols: 100 });
+  };
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(go, go);
+}
+let helloTimer = null;
 function ensureTerm(id) {
   if (terms.has(id)) return terms.get(id);
   const wrap = h("div", { class: "term" });
   const term = new Terminal({
-    fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--mono"),
-    fontSize: 13, lineHeight: 1.2, cursorBlink: true, cursorStyle: "bar", cursorWidth: 2,
+    ...TERM_OPTS(), cursorBlink: true, cursorStyle: "bar", cursorWidth: 2,
     scrollback: 10000, theme: THEMES[theme()], allowProposedApi: true,
-    windowsPty: navigator.userAgent.includes("Windows") ? { backend: "conpty" } : undefined,
+    windowsPty: windowsPty(),
   });
   const fit = new FitAddon.FitAddon();
   term.loadAddon(fit);
@@ -214,7 +253,7 @@ function scheduleFit(t) {
       t.size = size;
       send({ t: "resize", p: t.id, rows: t.term.rows, cols: t.term.cols });
     }
-  }, 40);
+  }, 90);
 }
 function onOutput(m) {
   const t = terms.get(m.p);
@@ -421,7 +460,7 @@ function renderSidebar() {
   $("#attn-count").textContent = attnTotal || "";
   const c = state.cache;
   const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n));
-  const line = !state.proxy_url ? "Cache proxy off" : c.prompt_tokens ? `${Math.round((c.cache_read / c.prompt_tokens) * 100)}% cached · ${fmt(c.cache_read)} · $${c.cost_usd.toFixed(2)}` : "Cache: no API calls yet";
+  const line = !state.proxy_url ? "Cache proxy off" : c.prompt_tokens ? `${Math.round((c.cache_read / c.prompt_tokens) * 100)}% cached · ≈$${c.cost_usd.toFixed(2)} API` : "Cache: no API calls yet";
   $("#cache-line").replaceChildren(icon("cache"), h("span", {}, line));
 }
 function renderTopbar() {
@@ -650,5 +689,9 @@ for (const b of document.querySelectorAll("[data-act]")) {
     palette: openPalette,
   })[b.dataset.act]?.();
 }
-window.addEventListener("resize", () => { for (const t of terms.values()) scheduleFit(t); });
+window.addEventListener("resize", () => {
+  for (const t of terms.values()) scheduleFit(t);
+  clearTimeout(helloTimer);
+  helloTimer = setTimeout(sendHello, 300);
+});
 connect();

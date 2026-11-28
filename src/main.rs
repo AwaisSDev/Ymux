@@ -3,6 +3,8 @@ use ymux::cli::{Cli, Cmd};
 use ymux::hub::NewPane;
 
 fn main() {
+  // Before any pane exists: the bundled ConPTY must win the DLL search.
+  let _ = ymux::conpty::install();
   let cli = Cli::parse();
   let code = match run(cli) {
     Ok(c) => c,

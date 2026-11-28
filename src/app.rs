@@ -12,9 +12,8 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result};
 
-use crate::hub::NewPane;
 use crate::server::ServerOptions;
-use crate::web::{Web, random_token};
+use crate::web::{Web, random_token, start_first};
 
 pub struct AppOptions {
   pub ui_port: u16,
@@ -101,10 +100,19 @@ pub fn hide_own_console() {}
 pub fn run(server: &ServerOptions, app: AppOptions) -> Result<()> {
   let running = crate::server::start(server)?;
   let hub = running.hub.clone();
-  hub.new_workspace(None, None, NewPane { argv: app.first.clone(), focus: true, proxy: true, ..Default::default() }, true)?;
   let token = random_token();
   let quit = Arc::new(tokio::sync::Notify::new());
-  let web = Web { hub: hub.clone(), token: token.clone(), quit: quit.clone() };
+  // The first pane starts when the window reports its size (see web.rs);
+  // without a window, after a short wait.
+  let web = Web { hub: hub.clone(), token: token.clone(), quit: quit.clone(), first: Arc::new(std::sync::Mutex::new(Some(app.first.clone()))) };
+  {
+    let w = web.clone();
+    let wait = if app.open_window { 15 } else { 10 };
+    running.runtime.spawn(async move {
+      tokio::time::sleep(std::time::Duration::from_secs(wait)).await;
+      start_first(&w);
+    });
+  }
   let listener = running.runtime.block_on(tokio::net::TcpListener::bind(("127.0.0.1", app.ui_port))).with_context(|| format!("binding the UI on 127.0.0.1:{}", app.ui_port))?;
   let port = listener.local_addr()?.port();
   running.runtime.spawn(crate::web::serve(listener, web));
