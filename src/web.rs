@@ -42,6 +42,9 @@ const XTERM_JS: &str = include_str!("../web/vendor/xterm.js");
 const XTERM_CSS: &str = include_str!("../web/vendor/xterm.css");
 const FIT_JS: &str = include_str!("../web/vendor/addon-fit.js");
 const LINKS_JS: &str = include_str!("../web/vendor/addon-web-links.js");
+const LUCIDE_JS: &str = include_str!("../web/vendor/lucide.js");
+const BRANDS_JS: &str = include_str!("../web/vendor/brands.js");
+const OAI_JS: &str = include_str!("../web/vendor/oai-icons.js");
 
 #[derive(Clone)]
 pub struct Web {
@@ -83,6 +86,9 @@ pub fn router(web: Web) -> Router {
     .route("/vendor/xterm.css", get(|| async { asset("text/css; charset=utf-8", XTERM_CSS) }))
     .route("/vendor/addon-fit.js", get(|| async { asset("text/javascript; charset=utf-8", FIT_JS) }))
     .route("/vendor/addon-web-links.js", get(|| async { asset("text/javascript; charset=utf-8", LINKS_JS) }))
+    .route("/vendor/lucide.js", get(|| async { asset("text/javascript; charset=utf-8", LUCIDE_JS) }))
+    .route("/vendor/brands.js", get(|| async { asset("text/javascript; charset=utf-8", BRANDS_JS) }))
+    .route("/vendor/oai-icons.js", get(|| async { asset("text/javascript; charset=utf-8", OAI_JS) }))
     .route("/ws", get(ws))
     .layer(axum::middleware::from_fn(|req: axum::extract::Request, next: axum::middleware::Next| async move {
       if !host_ok(req.headers()) {

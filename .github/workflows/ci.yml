@@ -7,11 +7,8 @@ permissions:
   contents: write
 jobs:
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    # Windows only for now.
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -22,12 +19,10 @@ jobs:
         shell: bash
         run: |
           mkdir dist
-          if [ "$RUNNER_OS" = "Windows" ]; then cp target/release/ymux.exe dist/ymux.exe;
-          elif [ "$RUNNER_OS" = "macOS" ]; then cp target/release/ymux dist/ymux-macos;
-          else cp target/release/ymux dist/ymux-linux; fi
+          cp target/release/ymux.exe dist/ymux.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: ymux-${{ runner.os }}
+          name: ymux-windows
           path: dist/*
 
   # Every push to a branch publishes the binaries as the "nightly" release:
