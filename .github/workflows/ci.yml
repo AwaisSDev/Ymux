@@ -2,6 +2,9 @@ name: ci
 on:
   push:
   pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   test:
     strategy:
@@ -15,10 +18,37 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --all-targets
       - run: cargo build --release
+      - name: Package
+        shell: bash
+        run: |
+          mkdir dist
+          if [ "$RUNNER_OS" = "Windows" ]; then cp target/release/ymux.exe dist/ymux.exe;
+          elif [ "$RUNNER_OS" = "macOS" ]; then cp target/release/ymux dist/ymux-macos;
+          else cp target/release/ymux dist/ymux-linux; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: ymux-${{ matrix.os }}
-          path: |
-            target/release/ymux
-            target/release/ymux.exe
-          if-no-files-found: ignore
+          name: ymux-${{ runner.os }}
+          path: dist/*
+
+  # Every push to a branch publishes the binaries as the "nightly" release:
+  # https://github.com/<owner>/<repo>/releases/tag/nightly
+  nightly:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nightly
+          name: ymux nightly
+          prerelease: true
+          make_latest: false
+          target_commitish: ${{ github.sha }}
+          body: |
+            Built from ${{ github.sha }} (${{ github.ref_name }}).
+            Windows 10/11: download ymux.exe and double-click it. A window opens (it uses Microsoft Edge, which ships with Windows).
+          files: dist/*

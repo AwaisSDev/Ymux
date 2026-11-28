@@ -76,6 +76,9 @@ struct HubState {
   inbox: HashMap<String, Vec<Message>>,
   notifications: VecDeque<Notification>,
   viewport: Rect,
+  /// Browser panes: id -> url. They live in layouts like terminals.
+  browsers: HashMap<String, String>,
+  next_browser: u64,
 }
 
 pub struct Hub {
@@ -227,6 +230,8 @@ impl Hub {
         inbox: HashMap::new(),
         notifications: VecDeque::new(),
         viewport: Rect::new(0, 0, 160, 45),
+        browsers: HashMap::new(),
+        next_browser: 1,
       }),
       cache,
       events,
@@ -544,6 +549,10 @@ impl Hub {
   }
 
   pub fn close_pane(&self, r: &str) -> Result<()> {
+    if self.state.lock().unwrap().browsers.remove(r).is_some() {
+      self.remove_pane(r);
+      return Ok(());
+    }
     let pane = self.resolve(r)?;
     pane.kill();
     self.remove_pane(&pane.id);
@@ -577,6 +586,18 @@ impl Hub {
   }
 
   pub fn focus(&self, r: &str) -> Result<()> {
+    {
+      let mut st = self.state.lock().unwrap();
+      if st.browsers.contains_key(r) {
+        if let Some(i) = st.workspaces.iter().position(|w| w.layout.as_ref().is_some_and(|l| l.contains(r))) {
+          st.active = i;
+          st.workspaces[i].focus = Some(r.to_string());
+        }
+        drop(st);
+        self.emit(json!({"type": "focus", "pane": r}));
+        return Ok(());
+      }
+    }
     let pane = self.resolve(r)?;
     let mut st = self.state.lock().unwrap();
     if let Some(i) = st.workspaces.iter().position(|w| w.layout.as_ref().is_some_and(|l| l.contains(&pane.id))) {
@@ -827,9 +848,24 @@ impl Hub {
 
   // ----- hooks -----
 
-  pub fn hook(&self, pane: &str, source: &str, payload: &Value) -> Result<Value> {
+  pub fn hook(&self, pane: &str, source: &str, payload: &Value, sent_at: u64) -> Result<Value> {
     let p = self.resolve(pane)?;
     let event = payload["hook_event_name"].as_str().or_else(|| payload["type"].as_str()).unwrap_or("").to_string();
+    // A hook that started before the last one applied is stale for state
+    // purposes (e.g. UserPromptSubmit arriving after a fast Stop); its
+    // messages are still delivered.
+    let stale = {
+      let mut m = p.meta.lock().unwrap();
+      let stale = sent_at != 0 && sent_at < m.last_hook;
+      if !stale {
+        m.last_hook = sent_at;
+      }
+      stale
+    };
+    if stale {
+      let deliver = if matches!(event.as_str(), "UserPromptSubmit" | "PostToolUse") { self.take_inbox(&p.id, false) } else { vec![] };
+      return Ok(json!({"event": event, "messages": deliver, "stale": true}));
+    }
     let mut deliver: Vec<Message> = Vec::new();
     let mut notify: Option<(String, String)> = None;
     match (source, event.as_str()) {
@@ -876,6 +912,74 @@ impl Hub {
     }
     self.emit(json!({"type": "pane.state", "pane": p.id, "event": event}));
     Ok(json!({"event": event, "messages": deliver}))
+  }
+
+  // ----- browser panes -----
+
+  pub fn open_browser(&self, workspace: Option<&str>, target: Option<&str>, split: Option<Split>, url: &str, focus: bool) -> Result<String> {
+    let url = if url.contains("://") || url.starts_with("about:") { url.to_string() } else { format!("http://{url}") };
+    let mut st = self.state.lock().unwrap();
+    if st.workspaces.is_empty() {
+      bail!("no workspace to open a browser in");
+    }
+    let wi = Self::resolve_ws(&st, workspace)?;
+    let id = format!("b{}", st.next_browser);
+    st.next_browser += 1;
+    let ws = &mut st.workspaces[wi];
+    let tgt = target.map(str::to_string).or_else(|| ws.focus.clone());
+    match (&mut ws.layout, tgt) {
+      (Some(l), Some(t)) if l.contains(&t) => {
+        l.split(&t, &id, split.unwrap_or(Split::Right));
+      }
+      (Some(l), _) => {
+        let first = l.panes()[0].clone();
+        l.split(&first, &id, split.unwrap_or(Split::Right));
+      }
+      (None, _) => ws.layout = Some(Layout::leaf(&id)),
+    }
+    if focus {
+      ws.focus = Some(id.clone());
+    }
+    let ws_id = ws.id.clone();
+    st.browsers.insert(id.clone(), url.clone());
+    drop(st);
+    self.emit(json!({"type": "browser.opened", "pane": id, "workspace": ws_id, "url": url}));
+    Ok(id)
+  }
+
+  /// Everything a GUI draws, in one snapshot.
+  pub fn ui_state(&self) -> Value {
+    let (wss, active, browsers, notes) = {
+      let st = self.state.lock().unwrap();
+      let wss: Vec<(String, String, PathBuf, Option<Value>, Option<String>, Vec<Arc<Pane>>, Vec<String>)> = st
+        .workspaces
+        .iter()
+        .map(|w| {
+          let ids = w.layout.as_ref().map(|l| l.panes()).unwrap_or_default();
+          let panes = ids.iter().filter_map(|id| st.panes.get(id).cloned()).collect();
+          (w.id.clone(), w.name.clone(), w.cwd.clone(), w.layout.as_ref().map(|l| l.to_json()), w.focus.clone(), panes, ids)
+        })
+        .collect();
+      let active = st.workspaces.get(st.active).map(|w| w.id.clone());
+      (wss, active, st.browsers.clone(), st.notifications.iter().rev().take(50).cloned().collect::<Vec<_>>())
+    };
+    let workspaces: Vec<Value> = wss
+      .into_iter()
+      .map(|(id, name, cwd, layout, focus, panes, ids)| {
+        let bs: Vec<Value> = ids.iter().filter_map(|i| browsers.get(i).map(|u| json!({"id": i, "url": u}))).collect();
+        json!({"id": id, "name": name, "cwd": cwd, "layout": layout, "focus": focus, "panes": panes.iter().map(|p| self.pane_view(p)).collect::<Vec<_>>(), "browsers": bs})
+      })
+      .collect();
+    let views = self.cache.views();
+    let (spent, without, read, prompt) = views.iter().fold((0.0, 0.0, 0u64, 0u64), |a, v| (a.0 + v.ledger.cost_usd, a.1 + v.ledger.no_cache_cost_usd, a.2 + v.ledger.cache_read, a.3 + v.ledger.prompt_tokens));
+    json!({
+      "version": VERSION,
+      "active": active,
+      "workspaces": workspaces,
+      "notifications": notes,
+      "proxy_url": self.cfg.proxy_url,
+      "cache": {"cost_usd": spent, "no_cache_cost_usd": without, "cache_read": read, "prompt_tokens": prompt, "mode": self.cache.config().mode, "keepalive": self.cache.config().keepalive},
+    })
   }
 
   // ----- views -----
@@ -960,6 +1064,38 @@ impl Hub {
         self.close_workspace(&need("workspace")?)?;
         Ok(json!(true))
       }
+      "browser.open" => {
+        let split = match s("split") {
+          Some(x) => Some(Split::parse(&x).ok_or_else(|| anyhow!("split must be right or down"))?),
+          None => None,
+        };
+        let id = self.open_browser(s("workspace").as_deref(), s("target").as_deref(), split, &need("url")?, p["focus"].as_bool().unwrap_or(false))?;
+        Ok(json!({"pane": id}))
+      }
+      "browser.navigate" => {
+        let id = need("pane")?;
+        let mut url = need("url")?;
+        if !url.contains("://") && !url.starts_with("about:") {
+          url = format!("http://{url}");
+        }
+        let mut st = self.state.lock().unwrap();
+        let slot = st.browsers.get_mut(&id).ok_or_else(|| anyhow!("no browser pane {id}"))?;
+        *slot = url.clone();
+        drop(st);
+        self.emit(json!({"type": "browser.navigate", "pane": id, "url": url}));
+        Ok(json!(true))
+      }
+      "layout.ratio" => {
+        let ratio = p["ratio"].as_f64().ok_or_else(|| anyhow!("missing ratio"))? as f32;
+        let path = p["path"].as_str().unwrap_or("").to_string();
+        let mut st = self.state.lock().unwrap();
+        let i = Self::resolve_ws(&st, s("workspace").as_deref())?;
+        let ok = st.workspaces[i].layout.as_mut().is_some_and(|l| l.set_ratio_at(&path, ratio));
+        drop(st);
+        self.dirty.store(true, Ordering::Relaxed);
+        Ok(json!(ok))
+      }
+      "ui.state" => Ok(self.ui_state()),
       "pane.list" => {
         let ws = s("workspace");
         let all = self.workspaces_view();
@@ -1112,7 +1248,7 @@ impl Hub {
           tokio::time::sleep(Duration::from_millis(150)).await;
         }
       }
-      "hook" => self.hook(&need("pane")?, &s("source").unwrap_or_else(|| "claude".into()), &p["payload"]),
+      "hook" => self.hook(&need("pane")?, &s("source").unwrap_or_else(|| "claude".into()), &p["payload"], p["sent_at"].as_u64().unwrap_or(0)),
       "cache.stats" => match s("pane") {
         Some(r) => {
           let id = self.resolve(&r).map(|p| p.id.clone()).unwrap_or(r);

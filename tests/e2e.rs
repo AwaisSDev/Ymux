@@ -303,3 +303,33 @@ fn proxy_measures_streams_and_optimizes_cache_unaware_bodies() {
   let all = json_of(&s, &["cache"]);
   assert_eq!(all["panes"].as_array().unwrap().len(), 1);
 }
+
+#[test]
+fn app_ui_needs_the_token_and_a_local_host() {
+  let dir = std::env::temp_dir().join(format!("ymux-e2e-app-{}", std::process::id()));
+  let _ = std::fs::remove_dir_all(&dir);
+  std::fs::create_dir_all(&dir).unwrap();
+  let socket = dir.join("s.sock").to_string_lossy().into_owned();
+  let mut child = Command::new(exe()).args(["--socket", &socket, "--no-proxy", "--no-window"]).env("YMUX_DATA_DIR", &dir).env("YMUX_SHELL", "/bin/sh").env_remove("YMUX_PANE_ID").env_remove("YMUX_SOCKET").stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
+  let mut line = String::new();
+  std::io::BufRead::read_line(&mut std::io::BufReader::new(child.stdout.take().unwrap()), &mut line).unwrap();
+  let v: Value = serde_json::from_str(&line).unwrap();
+  let url = v["url"].as_str().unwrap().to_string();
+  let base = url.split("/?").next().unwrap().to_string();
+  let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+  let (ok, no_token, bad_host, js) = rt.block_on(async {
+    let c = reqwest::Client::new();
+    let ok = c.get(&url).send().await.unwrap();
+    let ok_status = ok.status().as_u16();
+    let body = ok.text().await.unwrap();
+    assert!(body.contains("/app.js"));
+    let no_token = c.get(format!("{base}/")).send().await.unwrap().status().as_u16();
+    let bad_host = c.get(&url).header("host", "evil.example").send().await.unwrap().status().as_u16();
+    let js = c.get(format!("{base}/app.js")).send().await.unwrap().status().as_u16();
+    (ok_status, no_token, bad_host, js)
+  });
+  assert_eq!((ok, no_token, bad_host, js), (200, 403, 403, 200));
+  let _ = child.kill();
+  let _ = child.wait();
+  let _ = std::fs::remove_dir_all(&dir);
+}

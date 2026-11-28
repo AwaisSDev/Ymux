@@ -16,21 +16,49 @@ Run Claude Code, Codex, Gemini, the Codeply harness or any CLI in split panes. Y
  ^b ? help                                                     cache 94% · 1.2M read · $0.512
 ```
 
+![ymux app](docs/app.png)
+
 ## Install
 
-```bash
-cargo install --path .
-```
+**Windows 10/11:** download `ymux.exe` from the [nightly release](../../releases/tag/nightly) and double-click it. That's all. CI builds it on every push. Ymux needs Windows 10 1809 or later for ConPTY. The default shell is `pwsh`, then `powershell`, then `cmd`. Set `YMUX_SHELL` to change it.
 
-Windows builds come from CI (`.github/workflows/ci.yml` uploads `ymux.exe`), or run `cargo build --release` on Windows. Ymux needs Windows 10 1809 or later for ConPTY. The default shell is `pwsh`, then `powershell`, then `cmd`. Set `YMUX_SHELL` to change it.
+From source: `cargo install --path .`
 
 ## Use
 
 ```bash
-ymux                      # TUI with your shell
-ymux -- claude            # TUI with Claude Code in the first pane
+ymux                      # the app window, with your shell
+ymux -- claude            # the app with Claude Code in the first pane
+ymux tui                  # the terminal UI instead of a window
 ymux setup                # optional: hooks in ~/.claude/settings.json + the ymux skill
 ```
+
+### The app
+
+`ymux` serves its UI on `127.0.0.1` and opens it in a chromeless window. That window is Microsoft Edge in app mode with its own profile, and Edge ships with every Windows 10/11. Chrome, Chromium or Brave work too. Closing the window quits ymux. The terminals are xterm.js. The UI only answers requests for `127.0.0.1`/`localhost`, and needs the random token that is in the URL ymux opened. `--no-window` prints the URL instead of opening a window.
+
+- **Sidebar:** one card per workspace, showing its latest notification, branch and folder, a chip per pane with a state dot, and a blue badge for panes that want you.
+- **Panes:** each has a header with the agent icon, title, branch and folder, status pills, cache hit rate and cost, unread messages, a state chip (Working / Done / Needs you), and split and close buttons. A pane that wants you gets a pulsing blue ring.
+- **Browser panes** (`Ctrl+Shift+B`, or `ymux rpc browser.open '{"url":"localhost:3000"}'`): a URL bar plus a frame, for dev servers. Sites that refuse to be framed have an "open in your browser" button.
+- **Toasts** in the window, and desktop notifications when the window is in the background.
+- **Splits:** drag the gaps between panes to resize.
+- **Command palette** (`Ctrl+K`): new terminal, Claude, Codex or Gemini panes, browser, workspace, rename, close, cache mode and keep-alive, quit. Type a URL to open it in a browser pane, or a command to run it in a new pane.
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+K` | command palette |
+| `Ctrl+Shift+D` / `E` | split right / down |
+| `Ctrl+Shift+A` | new Claude Code pane |
+| `Ctrl+Shift+B` | browser pane |
+| `Ctrl+Shift+T` | new workspace |
+| `Ctrl+Shift+W` | close pane |
+| `Ctrl+Shift+U` | jump to the pane that needs you |
+| `Ctrl+Alt+arrows` | move focus |
+| `Alt+1`-`9` | switch workspace |
+| `Ctrl+Shift+S` | toggle sidebar |
+| `Ctrl+C` / `Ctrl+V` | copy (when text is selected) / paste |
+
+### The terminal UI (`ymux tui`)
 
 The prefix is `Ctrl-b` (set `YMUX_PREFIX=C-a` to change it). After the prefix:
 
@@ -144,12 +172,13 @@ cargo test
 - Unit tests: layout, OSC parsing, key encoding, hook output, settings merge, cache accounting, breakpoint placement, SSE parsing.
 - `tests/e2e.rs`: a real server and real panes driven through the CLI. Covers OSC notifications, messages, the Claude hook protocol, scrollback, parent links, and the proxy in front of a mock API (streamed and JSON responses, optimize mode, passthrough).
 - `tests/tui.rs`: the real TUI on a pty, driven by keys and checked through a vt100 screen.
+- The app UI was checked with Playwright: typing into terminals, splits, notifications and attention rings, browser panes, the palette, and no console errors.
 - `tests/windows_smoke.rs`: a named pipe plus a ConPTY `cmd.exe` pane. It runs in CI on `windows-latest`.
 
 ## Not done yet
 
-- Panes live as long as the TUI. There is no detach/attach like tmux yet; `ymux server` plus a client that renders over the socket is the path to it.
-- No built-in browser pane (cmux has one).
+- Panes live as long as the app (or TUI). There is no detach/attach like tmux yet.
+- Browser panes are iframes: sites that send `X-Frame-Options` won't load inside them (localhost dev servers do). Agents can't drive the browser yet; cmux can.
 - Gemini, OpenCode and others report state through escape sequences and output only. They have no native hook integration yet.
 - Mouse events are not forwarded to programs in panes. The wheel scrolls ymux's scrollback, or sends arrow keys to full-screen programs.
 - Not tested on a real Windows machine yet. It cross-compiles cleanly, and the Windows smoke test runs in CI.

@@ -20,6 +20,14 @@ use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_s
 use serde::Serialize;
 
 pub const SCROLLBACK: usize = 5000;
+/// Raw output kept per pane so a GUI that attaches later can replay it.
+pub const RAW_LOG: usize = 2 * 1024 * 1024;
+
+#[derive(Default)]
+pub struct RawLog {
+  buf: std::collections::VecDeque<u8>,
+  total: u64,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -111,6 +119,8 @@ pub struct PaneMeta {
   pub branch_checked: Option<Instant>,
   pub proxied: bool,
   pub last_notification: Option<String>,
+  /// `sent_at` of the newest hook applied (micros since the epoch).
+  pub last_hook: u64,
 }
 
 /// Coarse state shown in the sidebar and used by `pane.wait`.
@@ -300,6 +310,8 @@ pub struct Pane {
   master: Mutex<Box<dyn MasterPty + Send>>,
   killer: Mutex<Box<dyn ChildKiller + Send + Sync>>,
   size: Mutex<(u16, u16)>,
+  raw: Mutex<RawLog>,
+  raw_tx: tokio::sync::broadcast::Sender<bytes::Bytes>,
 }
 
 pub struct SpawnSpec {
@@ -358,12 +370,15 @@ impl Pane {
         branch_checked: None,
         proxied: spec.proxied,
         last_notification: None,
+        last_hook: 0,
       }),
       term: Mutex::new(vt100::Parser::new_with_callbacks(nz(size.rows), nz(size.cols), SCROLLBACK, Recorder::default())),
       writer: Mutex::new(writer),
       master: Mutex::new(pair.master),
       killer: Mutex::new(killer),
       size: Mutex::new((size.rows, size.cols)),
+      raw: Mutex::new(RawLog::default()),
+      raw_tx: tokio::sync::broadcast::channel(1024).0,
     });
 
     let p = pane.clone();
@@ -392,6 +407,14 @@ impl Pane {
 
   /// Feeds child output into the emulator and dispatches what it reported.
   pub fn feed(&self, bytes: &[u8], sink: &dyn PaneSink) {
+    {
+      let mut log = self.raw.lock().unwrap();
+      log.total += bytes.len() as u64;
+      log.buf.extend(bytes);
+      let over = log.buf.len().saturating_sub(RAW_LOG);
+      log.buf.drain(..over);
+      let _ = self.raw_tx.send(bytes::Bytes::copy_from_slice(bytes));
+    }
     let events = {
       let mut t = self.term.lock().unwrap();
       t.process(bytes);
@@ -410,6 +433,23 @@ impl Pane {
     }
   }
 
+  /// Live output plus what to replay first, taken atomically so nothing is
+  /// lost or doubled in between. When the log overflowed, the replay is the
+  /// emulator's current screen state instead of the raw history.
+  pub fn attach(&self) -> (Vec<u8>, tokio::sync::broadcast::Receiver<bytes::Bytes>) {
+    let log = self.raw.lock().unwrap();
+    let rx = self.raw_tx.subscribe();
+    let replay = if log.total as usize <= RAW_LOG {
+      log.buf.iter().copied().collect()
+    } else {
+      let t = self.term.lock().unwrap();
+      let mut v = b"\x1b[0m\x1b[2J\x1b[H".to_vec();
+      v.extend(t.screen().state_formatted().into_bytes());
+      v
+    };
+    (replay, rx)
+  }
+
   fn write_raw(&self, bytes: &[u8]) -> std::io::Result<()> {
     let mut w = self.writer.lock().unwrap();
     w.write_all(bytes)?;
@@ -418,6 +458,11 @@ impl Pane {
 
   /// Input typed by a person or another agent.
   pub fn write_input(&self, bytes: &[u8]) -> std::io::Result<()> {
+    // Focus reports and mouse reports (a click to focus the pane, a wheel
+    // scroll) are not a person answering the agent.
+    if is_terminal_report(bytes) {
+      return self.write_raw(bytes);
+    }
     {
       let mut m = self.meta.lock().unwrap();
       m.last_input = Instant::now();
@@ -503,6 +548,12 @@ impl Pane {
       None => text,
     }
   }
+}
+
+/// Focus in/out (`ESC [ I` / `ESC [ O`) and mouse reports (SGR `ESC [ <`
+/// and X10 `ESC [ M`), possibly several in one write.
+pub fn is_terminal_report(b: &[u8]) -> bool {
+  !b.is_empty() && b.starts_with(b"\x1b[") && (b == b"\x1b[I" || b == b"\x1b[O" || b.starts_with(b"\x1b[<") || b.starts_with(b"\x1b[M"))
 }
 
 fn trim_trailing_blank(s: &str) -> String {
@@ -622,6 +673,14 @@ mod tests {
     assert_eq!(ev[2], TermEvent::Bell);
     assert_eq!(ev[3], TermEvent::Title("title".into()));
     assert_eq!(ev[4], TermEvent::Reply(b"\x1b[?62;22c".to_vec()));
+  }
+
+  #[test]
+  fn reports_are_not_answers() {
+    assert!(is_terminal_report(b"\x1b[I"));
+    assert!(is_terminal_report(b"\x1b[<0;12;5M\x1b[<0;12;5m"));
+    assert!(!is_terminal_report(b"y"));
+    assert!(!is_terminal_report(b"\x1b[A"));
   }
 
   #[test]

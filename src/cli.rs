@@ -70,6 +70,12 @@ pub struct ServerArgs {
   /// (edit it in <data dir>/agent-prompt.md; `ymux agent-prompt` prints it).
   #[arg(long, global = true)]
   pub no_agent_prompt: bool,
+  /// Port for the app UI (0 picks a free one).
+  #[arg(long, global = true, default_value_t = 0)]
+  pub ui_port: u16,
+  /// Start the app without opening a window (print the URL instead).
+  #[arg(long, global = true)]
+  pub no_window: bool,
   /// Milliseconds without output after which a pane counts as idle.
   #[arg(long, global = true, default_value_t = 1500)]
   pub quiet_ms: u64,
@@ -77,6 +83,11 @@ pub struct ServerArgs {
 
 #[derive(Subcommand, Debug)]
 pub enum Cmd {
+  /// The terminal UI instead of the app window.
+  Tui {
+    #[arg(last = true)]
+    first: Vec<String>,
+  },
   /// Run the server without the TUI (for scripts, CI, or a GUI front end).
   Server {
     #[arg(last = true)]
@@ -536,7 +547,7 @@ pub async fn run_client(cli: &Cli, cmd: &Cmd) -> Result<i32> {
       let v = c.call(method, p).await?;
       println!("{}", serde_json::to_string_pretty(&v)?);
     }
-    Cmd::Server { .. } | Cmd::Hook { .. } | Cmd::Methods | Cmd::Skill | Cmd::AgentPrompt | Cmd::Setup { .. } => unreachable!(),
+    Cmd::Server { .. } | Cmd::Tui { .. } | Cmd::Hook { .. } | Cmd::Methods | Cmd::Skill | Cmd::AgentPrompt | Cmd::Setup { .. } => unreachable!(),
   }
   Ok(0)
 }
@@ -698,10 +709,13 @@ async fn fanout(c: &mut Client, a: &FanoutArgs, js: bool) -> Result<i32> {
 /// long: outside ymux it exits at once.
 async fn run_hook(addr: &str, source: &str, payload: Option<&str>) -> i32 {
   let Some(pane) = self_pane() else { return 0 };
+  // When the hook started: hooks run as separate processes and can reach
+  // the server out of order, so the server orders them by this.
+  let sent_at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_micros() as u64).unwrap_or(0);
   let payload = crate::hooks::read_payload(source, payload);
   let fut = async {
     let mut c = Client::connect(addr).await?;
-    c.call("hook", json!({"pane": pane, "source": source, "payload": payload})).await
+    c.call("hook", json!({"pane": pane, "source": source, "payload": payload, "sent_at": sent_at})).await
   };
   let Ok(Ok(v)) = tokio::time::timeout(Duration::from_secs(5), fut).await else { return 0 };
   if source == "claude" {

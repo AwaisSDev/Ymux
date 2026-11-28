@@ -50,7 +50,7 @@ fn tui_draws_sidebar_splits_rings_and_quits() {
   let pty = native_pty_system();
   let pair = pty.openpty(PtySize { rows: 40, cols: 140, pixel_width: 0, pixel_height: 0 }).unwrap();
   let mut cmd = CommandBuilder::new(env!("CARGO_BIN_EXE_ymux"));
-  cmd.args(["--socket", &socket, "--no-proxy", "--session", "tuitest"]);
+  cmd.args(["--socket", &socket, "--no-proxy", "--session", "tuitest", "tui"]);
   cmd.env("YMUX_SHELL", "/bin/sh");
   cmd.env("YMUX_DATA_DIR", dir.to_string_lossy().as_ref());
   cmd.env("TERM", "xterm-256color");

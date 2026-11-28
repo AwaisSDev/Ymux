@@ -164,6 +164,36 @@ impl Layout {
   }
 }
 
+impl Layout {
+  /// JSON for a GUI: leaves are `{"pane": id}`, nodes carry their `path`
+  /// ("" for the root, then "a"/"b" per level) for `set_ratio_at`.
+  pub fn to_json(&self) -> serde_json::Value {
+    self.to_json_at(String::new())
+  }
+
+  fn to_json_at(&self, path: String) -> serde_json::Value {
+    match self {
+      Layout::Leaf(id) => serde_json::json!({"pane": id}),
+      Layout::Node { split, ratio, a, b } => serde_json::json!({
+        "split": split, "ratio": ratio, "path": path,
+        "a": a.to_json_at(format!("{path}a")), "b": b.to_json_at(format!("{path}b")),
+      }),
+    }
+  }
+
+  pub fn set_ratio_at(&mut self, path: &str, value: f32) -> bool {
+    match (self, path.chars().next()) {
+      (Layout::Node { ratio, .. }, None) => {
+        *ratio = value.clamp(0.08, 0.92);
+        true
+      }
+      (Layout::Node { a, .. }, Some('a')) => a.set_ratio_at(&path[1..], value),
+      (Layout::Node { b, .. }, Some('b')) => b.set_ratio_at(&path[1..], value),
+      _ => false,
+    }
+  }
+}
+
 /// The pane whose rectangle is the nearest neighbour of `from` in `dir`.
 pub fn neighbor(rects: &[(String, Rect)], from: &str, dir: Dir) -> Option<String> {
   let (_, cur) = rects.iter().find(|(id, _)| id == from)?;
@@ -212,6 +242,18 @@ mod tests {
     let l = l.remove("p1").unwrap();
     assert_eq!(l, Layout::leaf("p3"));
     assert!(l.remove("p3").is_none());
+  }
+
+  #[test]
+  fn json_paths_and_ratios() {
+    let mut l = Layout::leaf("a");
+    l.split("a", "b", Split::Right);
+    l.split("b", "c", Split::Down);
+    let j = l.to_json();
+    assert_eq!(j["b"]["path"], "b");
+    assert!(l.set_ratio_at("b", 0.3));
+    assert!(!l.set_ratio_at("a", 0.3));
+    assert_eq!(l.to_json()["b"]["ratio"].as_f64().unwrap() as f32, 0.3);
   }
 
   #[test]
