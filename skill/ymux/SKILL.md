@@ -69,6 +69,23 @@ ymux read p4 -n 40
 `send` refuses when the user is typing in that pane; wait and retry rather
 than forcing it.
 
+## Drive another agent's session
+
+```bash
+ymux ctl p4 model sonnet              # or opus, haiku, a full model id
+ymux ctl p4 effort high               # low, medium, high, xhigh, max
+ymux ctl p4 mode plan                 # manual, acceptEdits, plan, auto
+ymux ctl p4 run "cargo test"          # shell command inside that session
+ymux ctl p4 compact "keep the API notes"   # also: clear, slash "/<command>"
+ymux ctl p4 interrupt                 # stop its current turn
+ymux new --agent claude --model haiku --effort low --prompt "<rote task>"
+```
+
+`ctl` waits for the agent's prompt and prints the end of its screen. Use a
+cheaper model or lower effort for rote work and more effort for hard parts,
+but don't flip settings back and forth: each change restarts that agent's
+prompt cache.
+
 ## Tell the user
 
 ```bash

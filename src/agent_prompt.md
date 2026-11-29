@@ -26,6 +26,16 @@ Drive a terminal directly:
   ymux send <pane> --key C-c
   `send` refuses while the user is typing in that pane. Wait and retry; don't force it.
 
+Drive another agent's session (it waits until that agent is at its prompt, then prints the end of its screen):
+  ymux ctl <pane> model opus        or sonnet, haiku, a full model id
+  ymux ctl <pane> effort high       low, medium, high, xhigh, max
+  ymux ctl <pane> mode plan         manual, acceptEdits, plan, auto
+  ymux ctl <pane> run "cargo test"  a shell command in that agent's session (its output goes into its context)
+  ymux ctl <pane> compact "<focus>" / clear / slash "/<any command>"
+  ymux ctl <pane> interrupt         stop its current turn
+  Start one configured: ymux new --agent claude --model sonnet --effort low --prompt "<task>"
+  Change another agent's model or effort only when the task calls for it (cheap model for rote work, more effort for hard parts); each change restarts its prompt cache.
+
 Tell the user:
   ymux notify "<message>"           shows an attention ring; use it only when you need the user or have finished what they asked
   ymux status <key> "<value>"       a pill in the sidebar; leave out the value to clear it

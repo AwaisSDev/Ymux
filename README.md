@@ -117,6 +117,23 @@ How a message reaches the target depends on its state:
 
 `ymux send` refuses to type into a pane where the person typed in the last 2.5 s, unless `--force`.
 
+### Driving another agent's session
+
+Agents can do more than send text: `ymux ctl` changes another Claude Code session's settings and runs commands in it. It waits until that agent is at its prompt (never typing into a permission dialog), then prints the end of its screen so the caller sees the result.
+
+```bash
+ymux ctl tests model sonnet          # /model
+ymux ctl tests effort xhigh          # /effort: low, medium, high, xhigh, max
+ymux ctl tests mode plan             # manual, acceptEdits, plan, auto (Shift+Tab until the footer matches)
+ymux ctl tests run "cargo test"      # !cargo test: runs in that session's shell, output lands in its context
+ymux ctl tests compact "keep the API notes"
+ymux ctl tests slash "/review"       # any slash command (Claude Code, Codex, Gemini, OpenCode)
+ymux ctl tests interrupt             # Esc (Ctrl+C in a shell)
+ymux new --agent claude --model haiku --effort low --prompt "rename the fixtures"
+```
+
+`ctl` will not switch an agent to `bypassPermissions` or `dontAsk`: only the person can turn off permission prompts. Claude Code saves `/model` and `/effort` as your default for new sessions.
+
 ### The agent system prompt
 
 Agents that ymux starts get a short system prompt about the `ymux` commands (`claude --append-system-prompt`). It is read once when the server starts and has no pane-specific values, so every pane sends the same bytes and shares one cached prefix. `ymux agent-prompt` prints it. To change it, write `<data dir>/agent-prompt.md`: `%LOCALAPPDATA%\ymux` on Windows, `~/.ymux` elsewhere. `--no-agent-prompt` turns it off. Agents started some other way can use the skill instead: `ymux setup` installs it, and `ymux skill` prints it.

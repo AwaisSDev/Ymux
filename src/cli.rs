@@ -176,6 +176,19 @@ pub enum Cmd {
     #[arg(long, default_value = "auto")]
     mode: String,
   },
+  /// Drive another agent's session: `ymux ctl p2 model opus`, `effort high`,
+  /// `mode plan`, `compact`, `clear`, `slash "/review"`, `run "cargo test"`, `interrupt`.
+  /// Waits for the agent's prompt first, then prints the end of its screen.
+  Ctl {
+    pane: String,
+    /// model, effort, mode, compact, clear, fast, slash, run, interrupt
+    action: String,
+    #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+    arg: Vec<String>,
+    /// Seconds to wait for a busy agent to reach its prompt.
+    #[arg(long, default_value_t = 120)]
+    wait: u64,
+  },
   /// Read this pane's messages.
   Inbox {
     #[arg(long, default_value = "self")]
@@ -226,6 +239,12 @@ pub struct NewArgs {
   pub agent: Option<String>,
   #[arg(long)]
   pub prompt: Option<String>,
+  /// Model for a Claude Code pane (opus, sonnet, haiku or a full id).
+  #[arg(long)]
+  pub model: Option<String>,
+  /// Effort for a Claude Code pane: low, medium, high, xhigh, max.
+  #[arg(long)]
+  pub effort: Option<String>,
   #[arg(long)]
   pub name: Option<String>,
   /// right or down (default: by shape).
@@ -357,6 +376,30 @@ fn agent_argv(agent: Option<&str>, cmd: &[String]) -> Vec<String> {
   }
 }
 
+/// Adds --model / --effort to a Claude Code command line.
+fn with_model(mut argv: Vec<String>, model: Option<&str>, effort: Option<&str>) -> Result<Vec<String>> {
+  if model.is_none() && effort.is_none() {
+    return Ok(argv);
+  }
+  if crate::pane::Agent::detect(&argv) != crate::pane::Agent::Claude {
+    bail!("--model and --effort work with Claude Code panes (--agent claude); for others pass flags after --");
+  }
+  if let Some(e) = effort {
+    if !crate::control::EFFORTS.contains(&e) {
+      bail!("--effort is one of: {}", crate::control::EFFORTS.join(", "));
+    }
+  }
+  let mut extra = Vec::new();
+  if let Some(m) = model {
+    extra.extend(["--model".to_string(), m.to_string()]);
+  }
+  if let Some(e) = effort {
+    extra.extend(["--effort".to_string(), e.to_string()]);
+  }
+  argv.splice(1..1, extra);
+  Ok(argv)
+}
+
 fn read_text_arg(s: &str) -> Result<String> {
   match s.strip_prefix('@') {
     Some(path) => std::fs::read_to_string(path).with_context(|| format!("reading {path}")),
@@ -438,7 +481,7 @@ pub async fn run_client(cli: &Cli, cmd: &Cmd) -> Result<i32> {
         .call(
           "pane.new",
           json!({
-            "cmd": agent_argv(a.agent.as_deref(), &a.cmd), "prompt": a.prompt, "name": a.name, "split": a.split,
+            "cmd": with_model(agent_argv(a.agent.as_deref(), &a.cmd), a.model.as_deref(), a.effort.as_deref())?, "prompt": a.prompt, "name": a.name, "split": a.split,
             "target": a.target.as_deref().map(pane_ref).transpose()?, "workspace": a.workspace, "cwd": a.cwd, "focus": a.focus,
             "proxy": !a.no_proxy, "env": env, "parent": self_pane(),
           }),
@@ -504,6 +547,10 @@ pub async fn run_client(cli: &Cli, cmd: &Cmd) -> Result<i32> {
       let to = if to == "*" || to == "all" { to.clone() } else { pane_ref(to)? };
       let v = c.call("msg.send", json!({"from": self_pane(), "to": to, "text": text, "mode": mode})).await?;
       print(js, &v, |v| v["deliveries"].as_array().map(|a| a.iter().map(|d| format!("{}: {}", d["pane"].as_str().unwrap_or(""), d["delivery"].as_str().unwrap_or(""))).collect::<Vec<_>>().join("\n")).unwrap_or_default());
+    }
+    Cmd::Ctl { pane, action, arg, wait } => {
+      let v = c.call("pane.control", json!({"pane": pane_ref(pane)?, "action": action, "arg": arg.join(" "), "wait_ms": wait * 1000, "from": self_pane()})).await?;
+      print(js, &v, |v| v["screen"].as_str().unwrap_or("").to_string());
     }
     Cmd::Inbox { pane, wait, keep } => {
       let v = c.call("msg.inbox", json!({"pane": pane_ref(pane)?, "wait_ms": wait * 1000, "keep": keep})).await?;

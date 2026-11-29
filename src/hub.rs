@@ -813,6 +813,74 @@ impl Hub {
 
   // ----- messages -----
 
+  /// `ymux ctl`: wait for the agent's prompt, then switch its model, effort
+  /// or permission mode, or run a slash or shell command in it. Returns the
+  /// last lines of its screen so the caller sees what happened.
+  async fn control(&self, pane: &Arc<Pane>, action: &str, arg: &str, wait: Duration, from: Option<&str>) -> Result<Value> {
+    use crate::control::{Act, claude_mode, plan, tail};
+    let agent = pane.meta.lock().unwrap().agent;
+    let act = plan(agent, action, arg)?;
+    if from.is_some_and(|f| f == pane.id) {
+      bail!("{} is your own pane; ctl drives other panes", pane.id);
+    }
+    let typing = pane.meta.lock().unwrap().last_human.is_some_and(|t| t.elapsed() < Duration::from_millis(2500));
+    if typing && self.is_focused(&pane.id) {
+      bail!("someone is typing in {} right now; retry in a few seconds", pane.id);
+    }
+    // Everything but an interrupt waits for the agent to be at its prompt.
+    if !matches!(act, Act::Keys(_)) {
+      let start = Instant::now();
+      loop {
+        let state = pane.meta.lock().unwrap().state(self.cfg.quiet_ms);
+        match state {
+          State::Idle | State::Done => break,
+          State::Exited => bail!("{} has exited", pane.id),
+          State::NeedsInput => bail!("{} is waiting on a permission prompt or a question; answer it first (ymux read {})", pane.id, pane.id),
+          State::Working if start.elapsed() >= wait => bail!("{} is still working after {}s; `ymux ctl {} interrupt` stops it", pane.id, wait.as_secs(), pane.id),
+          State::Working => tokio::time::sleep(Duration::from_millis(200)).await,
+        }
+      }
+    }
+    let settle = |max_ms: u64| async move {
+      let start = Instant::now();
+      tokio::time::sleep(Duration::from_millis(700)).await;
+      while start.elapsed() < Duration::from_millis(max_ms) && pane.meta.lock().unwrap().last_output.elapsed() < Duration::from_millis(600) {
+        tokio::time::sleep(Duration::from_millis(150)).await;
+      }
+    };
+    let mut sent = String::new();
+    match &act {
+      Act::Keys(b) => {
+        pane.write_input(b)?;
+        settle(act.settle_ms()).await;
+      }
+      Act::Line(line) => {
+        pane.paste(line)?;
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        pane.write_input(b"\r")?;
+        sent = line.clone();
+        settle(act.settle_ms()).await;
+      }
+      Act::Mode(want) => {
+        let mut now = claude_mode(&pane.screen_text());
+        let mut presses = 0;
+        while now != *want && presses < 6 {
+          pane.write_input(b"\x1b[Z")?;
+          presses += 1;
+          tokio::time::sleep(Duration::from_millis(350)).await;
+          now = claude_mode(&pane.screen_text());
+        }
+        if now != *want {
+          bail!("could not switch {} to {want} mode (it shows {now}); the mode may be disabled in that session", pane.id);
+        }
+        sent = format!("shift+tab x{presses}");
+      }
+    }
+    let screen = tail(&pane.screen_text(), 8);
+    self.emit(json!({"type": "pane.control", "pane": pane.id, "from": from, "action": action, "arg": arg}));
+    Ok(json!({"pane": pane.id, "action": action, "sent": sent, "screen": screen}))
+  }
+
   pub fn send_message(&self, from: Option<&str>, to: &str, text: &str, mode: &str) -> Result<Vec<Value>> {
     let from_pane = from.and_then(|f| self.resolve(f).ok());
     let from_id = from_pane.as_ref().map(|p| p.id.clone());
@@ -1201,6 +1269,13 @@ impl Hub {
           pane.write_input(b"\r")?;
         }
         Ok(json!(true))
+      }
+      "pane.control" => {
+        let pane = self.resolve(&need("pane")?)?;
+        let action = need("action")?;
+        let arg = s("arg").unwrap_or_default();
+        let wait = Duration::from_millis(p["wait_ms"].as_u64().unwrap_or(120_000));
+        self.control(&pane, &action, &arg, wait, s("from").as_deref()).await
       }
       "pane.read" => {
         let pane = self.resolve(&need("pane")?)?;

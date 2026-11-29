@@ -64,6 +64,7 @@ pub const METHODS: &[(&str, &str)] = &[
   ("pane.focus", "{pane}"),
   ("pane.rename", "{pane, name}"),
   ("pane.send", "{pane, text?, keys?, enter?} type into a pane"),
+  ("pane.control", "{pane, action, arg?, wait_ms?} model/effort/mode/compact/clear/fast/slash/run/interrupt in an agent"),
   ("pane.read", "{pane, lines?, scrollback?} screen text"),
   ("pane.wait", "{pane, until: idle|done|exit|text, pattern?, quiet_ms?, timeout_ms?}"),
   ("pane.resize", "{pane, rows, cols}"),
