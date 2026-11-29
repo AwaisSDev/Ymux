@@ -1,4 +1,4 @@
-# ymux
+# Ymux
 
 A terminal multiplexer for AI coding agents. Windows first (ConPTY), and it also runs on Linux and macOS.
 

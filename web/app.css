@@ -71,8 +71,10 @@ svg.i.oai { stroke: none; }
 #sidebar { background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-width: 0; overflow: hidden; user-select: none; }
 .sb-top { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 14px; flex: none; }
 .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.mark { width: 22px; height: 22px; border-radius: 6px; background: var(--text); display: grid; place-items: center; flex: none; }
-.mark svg { width: 15px; height: 15px; fill: none; stroke: var(--side); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.mark { width: 22px; height: 22px; display: block; flex: none; }
+.mark svg { width: 22px; height: 22px; display: block; }
+.mark .mk-bg { fill: var(--text); }
+.mark .mk-y { fill: none; stroke: var(--side); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .brand-name { font-weight: 600; font-size: 14px; letter-spacing: -0.01em; }
 .brand-session { color: var(--text-3); font-size: 13px; }
 .ib { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; color: var(--text-3); flex: none; }

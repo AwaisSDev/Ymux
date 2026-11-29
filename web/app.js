@@ -539,7 +539,7 @@ function renderTopbar() {
   }
   $("#crumbs").replaceChildren(...crumbs);
   $("[data-act=zoom]").classList.toggle("on", zoomed);
-  document.title = w ? `${w.name} · ymux` : "ymux";
+  document.title = w ? `${w.name} · Ymux` : "Ymux";
 }
 function onState(s) {
   const first = !state;
@@ -578,7 +578,7 @@ function renderUsage() {
   const prompt = (c.cache_read || 0) + (c.cache_write || 0) + (c.uncached_input || 0);
   const hit = prompt ? Math.round((c.cache_read / prompt) * 100) : 0;
   const saved = c.no_cache_cost_usd > 0 ? Math.round((1 - c.cost_usd / c.no_cache_cost_usd) * 100) : 0;
-  $("#usage-sub").textContent = state.proxy_url ? `All panes since ymux started · ${c.requests || 0} requests` : "The cache proxy is off";
+  $("#usage-sub").textContent = state.proxy_url ? `All panes since Ymux started · ${c.requests || 0} requests` : "The cache proxy is off";
   const card = (k, v, s) => h("div", { class: "usage-card-i" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v), s ? h("div", { class: "s" }, s) : null);
   $("#usage-cards").replaceChildren(
     card("Cache read", fmtTok(c.cache_read), `${hit}% of input`),
@@ -604,7 +604,7 @@ function renderUsage() {
   const total = h("tr", { class: "total" }, h("td", {}, "All panes"), h("td", {}, c.requests || 0), h("td", {}, `${hit}%`),
     h("td", {}, fmtTok(c.cache_read)), h("td", {}, fmtTok(c.cache_write)), h("td", {}, fmtTok(c.uncached_input)), h("td", {}, fmtTok(c.output)), h("td", {}, fmtUsd(c.cost_usd)));
   $("#usage-table").replaceChildren(h("thead", {}, headRow), h("tbody", {}, ...(body.length ? body : [h("tr", {}, h("td", { colspan: "8", class: "muted" }, "No API requests yet."))]), body.length ? total : null));
-  $("#usage-foot").textContent = "Costs are what the same tokens would cost on the Anthropic API at list prices. A Claude subscription is not charged per token. Closed panes count until ymux restarts.";
+  $("#usage-foot").textContent = "Costs are what the same tokens would cost on the Anthropic API at list prices. A Claude subscription is not charged per token. Closed panes count until Ymux restarts.";
 }
 
 // ---------------------------------------------------------------- notifications
@@ -613,7 +613,7 @@ function onEvent(e) {
     const n = e.notification;
     toast(n.title, n.body, () => n.pane && call("pane.focus", { pane: n.pane }));
     if (document.hidden && "Notification" in window && Notification.permission === "granted") {
-      const dn = new Notification(n.title, { body: n.body, tag: n.pane || "ymux" });
+      const dn = new Notification(n.title, { body: n.body, tag: n.pane || "Ymux" });
       dn.onclick = () => { window.focus(); n.pane && call("pane.focus", { pane: n.pane }); };
     }
   } else if (e.type === "cache.warning") {
@@ -763,7 +763,7 @@ function commands(mode) {
     { group: "Cache", icon: "cache", label: "Observe only", run: () => call("cache.config", { mode: "observe" }).then(() => toast("Prompt cache", "Observe mode on")) },
     { group: "Cache", icon: "cache", label: "Keep idle panes' cache warm", run: () => call("cache.config", { keepalive: true }).then(() => toast("Prompt cache", "Keep-alive on")) },
     { group: "Cache", icon: "cache", label: "Stop keep-alive", run: () => call("cache.config", { keepalive: false }).then(() => toast("Prompt cache", "Keep-alive off")) },
-    { group: "ymux", icon: "close", label: "Quit ymux", run: () => { if (confirm("Quit ymux and close every terminal?")) send({ t: "call", id: callId++, method: "app.quit", params: {} }); } },
+    { group: "Ymux", icon: "close", label: "Quit Ymux", run: () => { if (confirm("Quit Ymux and close every terminal?")) send({ t: "call", id: callId++, method: "app.quit", params: {} }); } },
   ];
 }
 let palMode = null;
