@@ -187,13 +187,13 @@ function windowsPty() {
 // The terminal size of a pane filling the whole stage, measured with a
 // hidden probe laid out exactly like a real pane.
 function measureStage() {
-  const probe = h("div", { class: "pane", style: "position:absolute;inset:0;visibility:hidden;pointer-events:none" }, h("div", { class: "pane-head" }), h("div", { class: "term" }));
+  const probe = h("div", { class: "pane", style: "position:absolute;inset:0;visibility:hidden;pointer-events:none" }, h("div", { class: "pane-head" }), h("div", { class: "term" }, h("div", { class: "xt" })));
   $("#stage").append(probe);
   try {
     const t = new Terminal(TERM_OPTS());
     const fit = new FitAddon.FitAddon();
     t.loadAddon(fit);
-    t.open(probe.querySelector(".term"));
+    t.open(probe.querySelector(".xt"));
     const d = fit.proposeDimensions();
     t.dispose();
     return d && d.rows > 0 && d.cols > 0 ? d : null;
@@ -263,7 +263,8 @@ function detachWebgl(t) {
 }
 function ensureTerm(id) {
   if (terms.has(id)) return terms.get(id);
-  const wrap = h("div", { class: "term" });
+  const host = h("div", { class: "xt" });
+  const wrap = h("div", { class: "term" }, host);
   const term = new Terminal({
     ...TERM_OPTS(), cursorBlink: true, cursorStyle: "bar", cursorWidth: 2,
     scrollback: 10000, theme: THEMES[theme()], allowProposedApi: true, customGlyphs: true,
@@ -272,7 +273,7 @@ function ensureTerm(id) {
   const fit = new FitAddon.FitAddon();
   term.loadAddon(fit);
   term.loadAddon(new WebLinksAddon.WebLinksAddon((e, uri) => window.open(uri, "_blank")));
-  term.open(wrap);
+  term.open(host);
   term.onData((d) => send({ t: "in", p: id, d }));
   term.attachCustomKeyEventHandler((e) => {
     if (e.type !== "keydown") return true;
@@ -514,20 +515,14 @@ function renderSidebar() {
   $("#sb-version").textContent = `v${state.version}`;
   renderUsageCard();
 }
+// The Usage row shows the cache hit rate; the full numbers are one click away.
 function renderUsageCard() {
   const c = state.cache;
   const prompt = (c.cache_read || 0) + (c.cache_write || 0) + (c.uncached_input || 0);
-  const hit = prompt ? Math.round((c.cache_read / prompt) * 100) : 0;
-  const card = $("#usage-card");
-  if (!state.proxy_url) {
-    card.replaceChildren(h("div", { class: "uc-top" }, h("span", {}, "Prompt cache"), h("span", {}, "off")), h("div", { class: "uc-foot" }, "Started with --no-proxy"));
-    return;
-  }
-  card.replaceChildren(
-    h("div", { class: "uc-top" }, h("span", {}, "Prompt cache"), h("span", {}, prompt ? `${hit}%` : "")),
-    h("div", { class: "uc-big" }, h("b", {}, fmtUsd(c.cost_usd)), h("span", {}, "API-equivalent")),
-    h("div", { class: "uc-bar" }, h("i", { style: `width:${hit}%` })),
-    h("div", { class: "uc-foot" }, prompt ? `${fmtTok(c.cache_read)} read · ${fmtTok(c.cache_write)} written · ${c.requests || 0} request${c.requests === 1 ? "" : "s"}` : "No API requests yet"));
+  const meta = $("#usage-meta");
+  if (!state.proxy_url) { meta.textContent = "off"; return; }
+  meta.textContent = prompt ? `${Math.round((c.cache_read / prompt) * 100)}% cached` : "";
+  $("#nav-usage").title = prompt ? `${fmtUsd(c.cost_usd)} API-equivalent · ${fmtTok(c.cache_read)} read · ${fmtTok(c.cache_write)} written` : "Tokens and cost for every pane";
 }
 function renderTopbar() {
   const w = activeWs();
@@ -832,7 +827,7 @@ $("#btn-new-ws").onclick = () => newWorkspace();
 $("#btn-collapse").onclick = toggleSidebar;
 $("#btn-expand").onclick = toggleSidebar;
 $("#btn-theme").onclick = () => setTheme(theme() === "dark" ? "light" : "dark");
-$("#usage-card").onclick = openUsage;
+$("#nav-usage").onclick = openUsage;
 $("#usage-close").onclick = closeUsage;
 $("#usage").addEventListener("mousedown", (e) => { if (e.target.id === "usage") closeUsage(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#usage").classList.contains("hidden")) { e.preventDefault(); closeUsage(); } }, true);
