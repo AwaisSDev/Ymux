@@ -1012,6 +1012,8 @@ impl Hub {
       .collect();
     let views = self.cache.views();
     let (spent, without, read, prompt) = views.iter().fold((0.0, 0.0, 0u64, 0u64), |a, v| (a.0 + v.ledger.cost_usd, a.1 + v.ledger.no_cache_cost_usd, a.2 + v.ledger.cache_read, a.3 + v.ledger.prompt_tokens));
+    let sum = |f: &dyn Fn(&crate::cache::usage::LedgerSnapshot) -> u64| views.iter().map(|v| f(&v.ledger)).sum::<u64>();
+    let (requests, write, uncached, output) = (sum(&|l| l.requests), sum(&|l| l.cache_write), sum(&|l| l.uncached_input), sum(&|l| l.output));
     json!({
       "version": VERSION,
       "active": active,
@@ -1019,7 +1021,11 @@ impl Hub {
       "notifications": notes,
       "proxy_url": self.cfg.proxy_url,
       "platform": {"os": std::env::consts::OS, "conpty": crate::conpty::kind(), "windows_build": *WINDOWS_BUILD},
-      "cache": {"cost_usd": spent, "no_cache_cost_usd": without, "cache_read": read, "prompt_tokens": prompt, "mode": self.cache.config().mode, "keepalive": self.cache.config().keepalive},
+      "cache": {
+        "cost_usd": spent, "no_cache_cost_usd": without, "cache_read": read, "prompt_tokens": prompt,
+        "requests": requests, "cache_write": write, "uncached_input": uncached, "output": output,
+        "mode": self.cache.config().mode, "keepalive": self.cache.config().keepalive,
+      },
     })
   }
 
@@ -1051,7 +1057,11 @@ impl Hub {
       "unread": unread,
       "size": {"rows": p.size().0, "cols": p.size().1},
       "proxied": m.proxied,
-      "cache": cache.map(|c| json!({"requests": c.ledger.requests, "hit_rate": c.ledger.hit_rate, "cost_usd": c.ledger.cost_usd, "saved_pct": c.ledger.saved_pct})),
+      "cache": cache.map(|c| json!({
+        "requests": c.ledger.requests, "hit_rate": c.ledger.hit_rate, "cost_usd": c.ledger.cost_usd, "saved_pct": c.ledger.saved_pct,
+        "no_cache_cost_usd": c.ledger.no_cache_cost_usd, "cache_read": c.ledger.cache_read, "cache_write": c.ledger.cache_write,
+        "uncached_input": c.ledger.uncached_input, "output": c.ledger.output, "keepalives": c.ledger.keepalives, "warnings": c.ledger.cache_warnings,
+      })),
     })
   }
 

@@ -594,8 +594,21 @@ fn cache_human(v: &Value) -> String {
     spent += p["cost_usd"].as_f64().unwrap_or(0.0);
     without += p["no_cache_cost_usd"].as_f64().unwrap_or(0.0);
   }
-  if panes.len() > 1 {
-    out.push_str(&format!("total  ${spent:.4} (no-cache ${without:.4}, saved {:.0}%)", if without > 0.0 { (1.0 - spent / without) * 100.0 } else { 0.0 }));
+  if !panes.is_empty() {
+    let sum = |k: &str| panes.iter().map(|p| p[k].as_u64().unwrap_or(0)).sum::<u64>();
+    let (req, read, write, unc, out_t) = (sum("requests"), sum("cache_read"), sum("cache_write"), sum("uncached_input"), sum("output"));
+    let prompt = read + write + unc;
+    let h = crate::cache::usage::human;
+    out.push_str(&format!(
+      "total  {:>5} req  hit {:>5.1}%  read {:>8}  write {:>8}  uncached {:>7}  out {:>7}  ${spent:.4} (no-cache ${without:.4}, saved {:.0}%)",
+      req,
+      if prompt > 0 { read as f64 / prompt as f64 * 100.0 } else { 0.0 },
+      h(read),
+      h(write),
+      h(unc),
+      h(out_t),
+      if without > 0.0 { (1.0 - spent / without) * 100.0 } else { 0.0 }
+    ));
   }
   out.trim_end().to_string()
 }

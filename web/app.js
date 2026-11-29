@@ -494,10 +494,60 @@ function onState(s) {
   renderSidebar();
   renderTopbar();
   renderLayout();
+  if (!$("#usage").classList.contains("hidden")) renderUsage();
   if (first) {
     if (w && w.focus) setTimeout(() => terms.get(w.focus)?.term.focus(), 50);
     if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
   }
+}
+
+// ---------------------------------------------------------------- usage
+const fmtTok = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n || 0));
+const fmtUsd = (n) => "$" + (n || 0).toFixed(n >= 100 ? 0 : 2);
+function openUsage() {
+  $("#usage").classList.remove("hidden");
+  renderUsage();
+}
+function closeUsage() {
+  $("#usage").classList.add("hidden");
+  const w = activeWs();
+  w && w.focus && terms.get(w.focus)?.term.focus();
+}
+function renderUsage() {
+  if (!state) return;
+  const c = state.cache;
+  const prompt = (c.cache_read || 0) + (c.cache_write || 0) + (c.uncached_input || 0);
+  const hit = prompt ? Math.round((c.cache_read / prompt) * 100) : 0;
+  const saved = c.no_cache_cost_usd > 0 ? Math.round((1 - c.cost_usd / c.no_cache_cost_usd) * 100) : 0;
+  $("#usage-sub").textContent = state.proxy_url ? `all panes since ymux started · ${c.requests || 0} requests` : "cache proxy is off";
+  const card = (k, v, s) => h("div", { class: "usage-card" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v), s ? h("div", { class: "s" }, s) : null);
+  $("#usage-cards").replaceChildren(
+    card("Cache read", fmtTok(c.cache_read), `${hit}% of input`),
+    card("Cache write", fmtTok(c.cache_write), prompt ? `${Math.round(((c.cache_write || 0) / prompt) * 100)}% of input` : ""),
+    card("Uncached in / out", `${fmtTok(c.uncached_input)} / ${fmtTok(c.output)}`, ""),
+    card("Cost (API-equivalent)", fmtUsd(c.cost_usd), c.no_cache_cost_usd > 0 ? `${fmtUsd(c.no_cache_cost_usd)} without cache · saved ${saved}%` : ""));
+  const rows = [];
+  for (const w of state.workspaces) for (const p of w.panes) if (p.cache && p.cache.requests > 0) rows.push({ p, w });
+  rows.sort((a, b) => b.p.cache.cost_usd - a.p.cache.cost_usd);
+  const head = h("tr", {}, ...["Pane", "Requests", "Hit", "Cache read", "Cache write", "Uncached", "Output", "Cost"].map((t) => h("th", {}, t)));
+  const body = rows.map(({ p, w }) => h("tr", {},
+    h("td", {}, `${p.display} `, h("span", { style: "color:var(--text-3)" }, `${p.id} · ${w.name}`), p.cache.warnings ? h("span", { class: "warn", title: "cache misses inside the TTL" }, `${p.cache.warnings} miss`) : null),
+    h("td", {}, p.cache.requests), h("td", {}, `${Math.round(p.cache.hit_rate * 100)}%`),
+    h("td", {}, fmtTok(p.cache.cache_read)), h("td", {}, fmtTok(p.cache.cache_write)),
+    h("td", {}, fmtTok(p.cache.uncached_input)), h("td", {}, fmtTok(p.cache.output)), h("td", {}, fmtUsd(p.cache.cost_usd))));
+  // Panes that closed still count in the totals: show them as one row so
+  // the table adds up.
+  const sumOf = (k) => rows.reduce((n, r) => n + (r.p.cache[k] || 0), 0);
+  const gone = { requests: (c.requests || 0) - sumOf("requests"), cache_read: (c.cache_read || 0) - sumOf("cache_read"), cache_write: (c.cache_write || 0) - sumOf("cache_write"), uncached_input: (c.uncached_input || 0) - sumOf("uncached_input"), output: (c.output || 0) - sumOf("output"), cost_usd: (c.cost_usd || 0) - sumOf("cost_usd") };
+  if (gone.requests > 0) {
+    const gp = gone.cache_read + gone.cache_write + gone.uncached_input;
+    body.push(h("tr", {}, h("td", {}, h("span", { style: "color:var(--text-3)" }, "Closed panes")), h("td", {}, gone.requests), h("td", {}, gp ? `${Math.round((gone.cache_read / gp) * 100)}%` : "-"),
+      h("td", {}, fmtTok(gone.cache_read)), h("td", {}, fmtTok(gone.cache_write)), h("td", {}, fmtTok(gone.uncached_input)), h("td", {}, fmtTok(gone.output)), h("td", {}, fmtUsd(gone.cost_usd))));
+  }
+  const total = h("tr", { class: "total" }, h("td", {}, "All panes"), h("td", {}, c.requests || 0), h("td", {}, `${hit}%`),
+    h("td", {}, fmtTok(c.cache_read)), h("td", {}, fmtTok(c.cache_write)), h("td", {}, fmtTok(c.uncached_input)), h("td", {}, fmtTok(c.output)), h("td", {}, fmtUsd(c.cost_usd)));
+  $("#usage-table").replaceChildren(h("thead", {}, head), h("tbody", {}, ...(body.length ? body : [h("tr", {}, h("td", { colspan: "8", style: "text-align:left;color:var(--text-3)" }, "No API requests yet."))]), body.length ? total : null));
+  $("#usage-foot").textContent = "Costs are what the same tokens would cost on the Anthropic API (list prices). On a Claude subscription nothing is charged per token. Panes that closed keep counting toward the totals until ymux restarts.";
 }
 
 // ---------------------------------------------------------------- notifications
@@ -625,6 +675,7 @@ const COMMANDS = () => [
   { icon: "close", label: "Close pane", key: "Ctrl ⇧ W", run: () => { const w = activeWs(); w && w.focus && call("pane.close", { pane: w.focus }); } },
   { icon: "sidebar", label: "Toggle sidebar", key: "Ctrl ⇧ S", run: toggleSidebar },
   { icon: theme() === "dark" ? "sun" : "moon", label: theme() === "dark" ? "Light theme" : "Dark theme", key: "Ctrl ⇧ L", run: () => setTheme(theme() === "dark" ? "light" : "dark") },
+  { icon: "cache", label: "Usage: tokens and cost, all panes", run: openUsage },
   { icon: "cache", label: "Cache: optimize requests without breakpoints", run: () => call("cache.config", { mode: "optimize" }).then(() => toast("Cache", "Optimize mode on")) },
   { icon: "cache", label: "Cache: observe only", run: () => call("cache.config", { mode: "observe" }).then(() => toast("Cache", "Observe mode")) },
   { icon: "cache", label: "Cache: keep idle panes warm", run: () => call("cache.config", { keepalive: true }).then(() => toast("Cache", "Keep-alive on")) },
@@ -680,6 +731,11 @@ $("#btn-new-ws").onclick = () => newWorkspace();
 $("#btn-collapse").onclick = toggleSidebar;
 $("#btn-expand").onclick = toggleSidebar;
 $("#btn-theme").onclick = () => setTheme(theme() === "dark" ? "light" : "dark");
+$("#cache-line").onclick = openUsage;
+$("#cache-line").title = "Usage: tokens and cost for every pane (click)";
+$("#usage-close").onclick = closeUsage;
+$("#usage").addEventListener("mousedown", (e) => { if (e.target.id === "usage") closeUsage(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#usage").classList.contains("hidden")) { e.preventDefault(); closeUsage(); } }, true);
 for (const b of document.querySelectorAll("[data-act]")) {
   b.onclick = () => ({
     "split-right": () => newPane({ split: "right" }),
