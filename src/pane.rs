@@ -337,6 +337,11 @@ impl Pane {
     let argv = if spec.argv.is_empty() { default_shell() } else { spec.argv.clone() };
     let mut cmd = CommandBuilder::from_argv(argv.iter().map(Into::into).collect());
     cmd.cwd(&spec.cwd);
+    // Started from inside a Claude Code session? Its markers would make every
+    // agent in a pane think it is a nested child (no transcripts, warnings).
+    for k in ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_CHILD_NOTES_DIR"] {
+      cmd.env_remove(k);
+    }
     for (k, v) in &spec.env {
       cmd.env(k, v);
     }
