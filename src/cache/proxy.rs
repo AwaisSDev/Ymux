@@ -426,7 +426,16 @@ impl SseUsage {
           self.usage = Some(Usage::from_value(&v["message"]["usage"]));
         }
         Some("message_delta") if v.get("usage").is_some() => {
-          let u = Usage::from_value(&v["usage"]);
+          let mut u = Usage::from_value(&v["usage"]);
+          // A delta that repeats only the total `cache_creation_input_tokens`
+          // (no 5m/1h breakdown) must not override the split message_start
+          // gave: `from_value` would book that total as 5m writes on top of
+          // the 1h writes already counted, doubling cache writes.
+          let cur = self.usage.unwrap_or_default();
+          if v["usage"].get("cache_creation").is_none() && cur.cache_write_5m + cur.cache_write_1h > 0 {
+            u.cache_write_5m = 0;
+            u.cache_write_1h = 0;
+          }
           self.usage.get_or_insert_with(Usage::default).merge(&u);
         }
         _ => {}
@@ -515,6 +524,24 @@ mod tests {
     let u = s.usage.unwrap();
     assert_eq!((u.input, u.cache_read, u.cache_write_5m, u.output), (3, 9000, 120, 77));
     assert_eq!(s.model, "claude-sonnet-5-5");
+  }
+
+  #[test]
+  fn delta_total_does_not_double_cache_writes() {
+    // message_start splits the writes by TTL; message_delta repeats only the
+    // total. Writes must stay 362_400 (all 1h), not 362_400 x 2.
+    let mut s = SseUsage::default();
+    let start = "data: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-opus-5-5\",\"usage\":{\"input_tokens\":10,\"cache_read_input_tokens\":160000,\"cache_creation_input_tokens\":362400,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":362400},\"output_tokens\":1}}}\n\n";
+    let delta = "data: {\"type\":\"message_delta\",\"usage\":{\"input_tokens\":10,\"cache_read_input_tokens\":160000,\"cache_creation_input_tokens\":362400,\"output_tokens\":575}}\n\n";
+    s.feed(start.as_bytes());
+    s.feed(delta.as_bytes());
+    let u = s.usage.unwrap();
+    assert_eq!((u.cache_write_5m, u.cache_write_1h, u.output, u.cache_read), (0, 362_400, 575, 160_000));
+    // A delta that does carry a breakdown still wins.
+    let mut s = SseUsage::default();
+    s.feed(start.as_bytes());
+    s.feed(b"data: {\"type\":\"message_delta\",\"usage\":{\"cache_creation_input_tokens\":400000,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":400000},\"output_tokens\":9}}\n\n");
+    assert_eq!(s.usage.unwrap().cache_write_1h, 400_000);
   }
 
   #[test]
