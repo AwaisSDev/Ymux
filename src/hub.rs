@@ -790,7 +790,7 @@ impl Hub {
   pub fn notify(&self, pane: Option<&str>, title: &str, body: &str) {
     let ws = pane.and_then(|p| self.pane(p)).map(|p| p.workspace.lock().unwrap().clone());
     let title = if title.is_empty() {
-      pane.and_then(|p| self.pane(p)).map(|p| p.meta.lock().unwrap().display_name(p.id.as_str())).unwrap_or_else(|| "Ymux".into())
+      pane.and_then(|p| self.pane(p)).map(|p| p.meta.lock().unwrap().display_name(p.id.as_str())).unwrap_or_else(|| "YMUX".into())
     } else {
       title.to_string()
     };

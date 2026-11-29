@@ -1,8 +1,8 @@
-# Ymux
+# YMUX
 
 A terminal multiplexer for AI coding agents. Windows first (ConPTY), and it also runs on Linux and macOS.
 
-Run Claude Code, Codex, Gemini, the Codeply harness or any CLI in split panes. Ymux shows which agent is working, which one is done and which one needs you. Agents can start, message and drive each other over a local socket. A local Anthropic proxy measures prompt caching per pane and can improve it.
+Run Claude Code, Codex, Gemini, the Codeply harness or any CLI in split panes. YMUX shows which agent is working, which one is done and which one needs you. Agents can start, message and drive each other over a local socket. A local Anthropic proxy measures prompt caching per pane and can improve it.
 
 ```
  ymux  default               │┏ p1 claude ⎇ main ━━━━━━━━━━━━━━━━━━━━━━━┓╭ p2 worker-1 ───────────────────╮
@@ -20,7 +20,7 @@ Run Claude Code, Codex, Gemini, the Codeply harness or any CLI in split panes. Y
 
 ## Install
 
-**Windows 10/11:** download `ymux.exe` from the [nightly release](../../releases/tag/nightly) and double-click it. That's all. CI builds it on every push. Ymux needs Windows 10 1809 or later for ConPTY. The default shell is `pwsh`, then `powershell`, then `cmd`. Set `YMUX_SHELL` to change it.
+**Windows 10/11:** download `ymux.exe` from the [nightly release](../../releases/tag/nightly) and double-click it. That's all. CI builds it on every push. YMUX needs Windows 10 1809 or later for ConPTY. The default shell is `pwsh`, then `powershell`, then `cmd`. Set `YMUX_SHELL` to change it.
 
 From source: `cargo install --path .`
 
@@ -89,7 +89,7 @@ Sidebar icons: spinner = working, `○` idle, `✓` done, `◆` needs you, `✗`
 | Escape sequences from any program | OSC 9, OSC 777 `notify`, OSC 99 (kitty) → notification. OSC 9;4 → progress. OSC 7 → working directory. OSC 0/2 → title. BEL → attention. |
 | Output | quiet for `--quiet-ms` (1500 ms) → idle |
 
-Ymux also answers terminal queries that some programs wait on: cursor position, device attributes and colours. PSReadLine on Windows and Ink-based CLIs need these.
+YMUX also answers terminal queries that some programs wait on: cursor position, device attributes and colours. PSReadLine on Windows and Ink-based CLIs need these.
 
 ## Agents talking to each other
 
@@ -128,7 +128,7 @@ ymux fanout --agent claude --brief @brief.md \
   --task "survey prior art" --task "trace our code paths" --task "list the risks" --wait
 ```
 
-Each worker's prompt is the brief, byte for byte, followed by its own task and where to write its report (`.ymux/fanout/<run>/worker-N.md`). Workers message the caller when they finish. Ymux starts worker 1 first and waits until the proxy has seen its first request. By then the shared prefix (system prompt, tools, project context) is in the prompt cache, so the other workers read it at 0.1x instead of each writing it at 1.25x. `--no-stagger` starts them all at once.
+Each worker's prompt is the brief, byte for byte, followed by its own task and where to write its report (`.ymux/fanout/<run>/worker-N.md`). Workers message the caller when they finish. YMUX starts worker 1 first and waits until the proxy has seen its first request. By then the shared prefix (system prompt, tools, project context) is in the prompt cache, so the other workers read it at 0.1x instead of each writing it at 1.25x. `--no-stagger` starts them all at once.
 
 ## Prompt caching
 
