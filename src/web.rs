@@ -45,6 +45,10 @@ const LINKS_JS: &str = include_str!("../web/vendor/addon-web-links.js");
 const LUCIDE_JS: &str = include_str!("../web/vendor/lucide.js");
 const BRANDS_JS: &str = include_str!("../web/vendor/brands.js");
 const OAI_JS: &str = include_str!("../web/vendor/oai-icons.js");
+const WEBGL_JS: &str = include_str!("../web/vendor/addon-webgl.js");
+const FONT_INTER: &[u8] = include_bytes!("../web/vendor/fonts/inter.woff2");
+const FONT_MONO_400: &[u8] = include_bytes!("../web/vendor/fonts/geist-mono-400.woff2");
+const FONT_MONO_600: &[u8] = include_bytes!("../web/vendor/fonts/geist-mono-600.woff2");
 
 #[derive(Clone)]
 pub struct Web {
@@ -80,6 +84,10 @@ fn asset(ct: &'static str, body: &'static str) -> Response {
   ([(header::CONTENT_TYPE, ct), (header::CACHE_CONTROL, "no-cache")], body).into_response()
 }
 
+fn font(body: &'static [u8]) -> Response {
+  ([(header::CONTENT_TYPE, "font/woff2"), (header::CACHE_CONTROL, "max-age=31536000, immutable")], body).into_response()
+}
+
 pub fn router(web: Web) -> Router {
   Router::new()
     .route("/", get(index))
@@ -92,6 +100,10 @@ pub fn router(web: Web) -> Router {
     .route("/vendor/lucide.js", get(|| async { asset("text/javascript; charset=utf-8", LUCIDE_JS) }))
     .route("/vendor/brands.js", get(|| async { asset("text/javascript; charset=utf-8", BRANDS_JS) }))
     .route("/vendor/oai-icons.js", get(|| async { asset("text/javascript; charset=utf-8", OAI_JS) }))
+    .route("/vendor/addon-webgl.js", get(|| async { asset("text/javascript; charset=utf-8", WEBGL_JS) }))
+    .route("/fonts/inter.woff2", get(|| async { font(FONT_INTER) }))
+    .route("/fonts/geist-mono-400.woff2", get(|| async { font(FONT_MONO_400) }))
+    .route("/fonts/geist-mono-600.woff2", get(|| async { font(FONT_MONO_600) }))
     .route("/ws", get(ws))
     .layer(axum::middleware::from_fn(|req: axum::extract::Request, next: axum::middleware::Next| async move {
       if !host_ok(req.headers()) {

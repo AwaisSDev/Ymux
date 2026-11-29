@@ -4,48 +4,51 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ymux</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='24' height='24' rx='6' fill='%23fff' stroke='none'/%3E%3Cpath d='m7 11 2-2-2-2'/%3E%3Cpath d='M11 13h4'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23191919'/%3E%3Cpath d='M10 12l5 4-5 4M17 21h6' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/geist-mono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/vendor/xterm.css">
 <link rel="stylesheet" href="/app.css">
 <script>
-  // Theme before first paint: saved choice, else dark.
-  try {
-    var t = localStorage.getItem("ymux-theme");
-    document.documentElement.dataset.theme = t || "dark";
-  } catch (e) { document.documentElement.dataset.theme = "dark"; }
+  // Theme before first paint: the saved choice, else dark.
+  try { document.documentElement.dataset.theme = localStorage.getItem("ymux-theme") || "dark"; }
+  catch (e) { document.documentElement.dataset.theme = "dark"; }
 </script>
 </head>
 <body>
 <div id="app">
   <aside id="sidebar">
     <div class="sb-top">
-      <div class="sb-brand"><span class="mark" data-icon="square-terminal"></span><span class="sb-name">ymux</span><span class="sb-session" id="sb-session"></span></div>
-      <button class="ib" id="btn-collapse" title="Hide sidebar (Ctrl+Shift+S)" data-icon="panel-left"></button>
+      <div class="brand"><span class="mark"><svg viewBox="0 0 32 32"><path d="M10 12l5 4-5 4M17 21h6"/></svg></span><span class="brand-name">ymux</span><span class="brand-session" id="sb-session"></span></div>
+      <button class="ib" id="btn-collapse" title="Hide sidebar  Ctrl Shift S" data-icon="sidebar"></button>
     </div>
+    <button class="search" id="nav-search"><span data-icon="search"></span><span class="search-text">Search</span><span class="kbd">Ctrl K</span></button>
     <nav class="sb-nav">
-      <button class="row" id="nav-search"><span data-icon="search"></span><span class="lbl">Search</span><span class="kbd">Ctrl K</span></button>
-      <button class="row" id="nav-new"><span data-icon="plus"></span><span class="lbl">New terminal</span><span class="kbd">Ctrl ⇧ D</span></button>
-      <button class="row" id="nav-claude"><span data-icon="sparkles"></span><span class="lbl">New Claude</span><span class="kbd">Ctrl ⇧ A</span></button>
+      <button class="row" id="nav-new"><span data-icon="plus"></span><span class="lbl">New terminal</span></button>
+      <button class="row" id="nav-agent"><span data-icon="terminal"></span><span class="lbl">New agent</span></button>
       <button class="row" id="nav-inbox"><span data-icon="bell"></span><span class="lbl">Needs you</span><span class="count" id="attn-count"></span></button>
     </nav>
-    <div class="sb-section"><span>Workspaces</span><button class="ib sm" id="btn-new-ws" title="New workspace (Ctrl+Shift+T)" data-icon="plus"></button></div>
+    <div class="sb-label"><span>Workspaces</span><button class="ib sm" id="btn-new-ws" title="New workspace  Ctrl Shift T" data-icon="plus"></button></div>
     <div id="tree"></div>
-    <div class="sb-foot">
-      <div id="cache-line"></div>
-      <button class="ib sm" id="btn-theme" title="Light / dark" data-icon="moon"></button>
+    <div class="sb-bottom">
+      <button class="usage-card" id="usage-card" title="Usage for every pane"></button>
+      <div class="sb-foot">
+        <span class="ver" id="sb-version"></span>
+        <span class="grow"></span>
+        <button class="ib sm" id="btn-theme" title="Light / dark  Ctrl Shift L"></button>
+      </div>
     </div>
   </aside>
   <main id="main">
     <header id="topbar">
-      <button class="ib" id="btn-expand" title="Show sidebar (Ctrl+Shift+S)" data-icon="panel-left"></button>
+      <button class="ib" id="btn-expand" title="Show sidebar  Ctrl Shift S" data-icon="sidebar"></button>
       <div class="crumbs" id="crumbs"></div>
       <div class="tb-actions">
-        <button class="ib" data-act="split-right" title="Split right (Ctrl+Shift+D)" data-icon="columns-2"></button>
-        <button class="ib" data-act="split-down" title="Split down (Ctrl+Shift+E)" data-icon="rows-2"></button>
-        <button class="ib" data-act="zoom" title="Zoom pane (Ctrl+Shift+Z)" data-icon="maximize-2"></button>
+        <button class="ib" data-act="split-right" title="Split right  Ctrl Shift D" data-icon="columns-2"></button>
+        <button class="ib" data-act="split-down" title="Split down  Ctrl Shift E" data-icon="rows-2"></button>
+        <button class="ib" data-act="zoom" title="Zoom pane  Ctrl Shift Z" data-icon="maximize-2"></button>
         <span class="tb-sep"></span>
-        <button class="tb-btn" data-act="new-claude" title="New Claude Code pane (Ctrl+Shift+A)"><span data-icon="sparkles"></span>Claude</button>
-        <button class="tb-btn" data-act="palette" title="Commands (Ctrl+K)"><span data-icon="search"></span>Ctrl K</button>
+        <button class="tb-btn" data-act="new" title="New terminal or agent"><span data-icon="plus"></span>New</button>
       </div>
     </header>
     <section id="stage"></section>
@@ -53,15 +56,15 @@
 </div>
 <div id="parking" aria-hidden="true"></div>
 <div id="toasts"></div>
-<div id="palette" class="hidden">
+<div id="palette" class="overlay hidden">
   <div class="palette-box">
     <div class="pal-in"><span data-icon="search"></span><input id="palette-input" placeholder="Search commands, run a program, or open a URL" autocomplete="off" spellcheck="false"></div>
     <div id="palette-list"></div>
   </div>
 </div>
-<div id="usage" class="hidden">
+<div id="usage" class="overlay hidden">
   <div class="usage-box">
-    <div class="usage-head"><span data-icon="cache"></span><b>Usage</b><span class="usage-sub" id="usage-sub"></span><button class="ib" id="usage-close" title="Close (Esc)" data-icon="close"></button></div>
+    <div class="usage-head"><b>Usage</b><span class="usage-sub" id="usage-sub"></span><button class="ib" id="usage-close" title="Close  Esc" data-icon="close"></button></div>
     <div class="usage-cards" id="usage-cards"></div>
     <div class="usage-table-wrap"><table class="usage-table" id="usage-table"></table></div>
     <div class="usage-foot" id="usage-foot"></div>
@@ -69,11 +72,11 @@
 </div>
 <div id="conn" class="hidden">Reconnecting…</div>
 <script src="/vendor/lucide.js"></script>
-<script src="/vendor/brands.js"></script>
 <script src="/vendor/oai-icons.js"></script>
 <script src="/vendor/xterm.js"></script>
 <script src="/vendor/addon-fit.js"></script>
 <script src="/vendor/addon-web-links.js"></script>
+<script src="/vendor/addon-webgl.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

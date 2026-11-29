@@ -7,8 +7,11 @@ permissions:
   contents: write
 jobs:
   test:
-    # Windows only for now.
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -19,10 +22,14 @@ jobs:
         shell: bash
         run: |
           mkdir dist
-          cp target/release/ymux.exe dist/ymux.exe
+          case "$RUNNER_OS" in
+            Windows) cp target/release/ymux.exe dist/ymux.exe ;;
+            macOS) cp target/release/ymux dist/ymux-macos ;;
+            *) cp target/release/ymux dist/ymux-linux ;;
+          esac
       - uses: actions/upload-artifact@v4
         with:
-          name: ymux-windows
+          name: ymux-${{ runner.os }}
           path: dist/*
 
   # Every push to a branch publishes the binaries as the "nightly" release:
@@ -45,5 +52,5 @@ jobs:
           target_commitish: ${{ github.sha }}
           body: |
             Built from ${{ github.sha }} (${{ github.ref_name }}).
-            Windows 10/11: download ymux.exe and double-click it. A window opens (it uses Microsoft Edge, which ships with Windows).
+            Windows 10/11: download ymux.exe and double-click it. macOS / Linux: download ymux-macos or ymux-linux, chmod +x, and run it (opens in Chrome, Edge or Chromium as an app window).
           files: dist/*
