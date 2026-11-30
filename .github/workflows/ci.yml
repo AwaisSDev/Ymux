@@ -36,9 +36,30 @@ jobs:
           name: ymux-${{ runner.os }}
           path: dist/*
 
+  # The Apple silicon runner pool is often too busy to pick a job up, so
+  # macOS builds on the Intel pool and ships one universal binary (native on
+  # Apple silicon and Intel Macs).
   test-macos:
-    runs-on: macos-latest
-    steps: *build
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --all-targets
+      - name: Build a universal binary
+        run: |
+          cargo build --release --target x86_64-apple-darwin
+          cargo build --release --target aarch64-apple-darwin
+          mkdir dist
+          lipo -create -output dist/ymux-macos target/x86_64-apple-darwin/release/ymux target/aarch64-apple-darwin/release/ymux
+          lipo -info dist/ymux-macos
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ymux-macOS
+          path: dist/*
 
   # Every push to a branch refreshes the "nightly" pre-release:
   # https://github.com/<owner>/<repo>/releases/tag/nightly
@@ -98,7 +119,7 @@ jobs:
             YMUX ${{ steps.v.outputs.tag }}: a terminal multiplexer for Claude Code, Codex and any agent CLI.
 
             - Windows 10/11: download ymux.exe and double-click it.
-            - macOS (Apple silicon): download ymux-macos, run `chmod +x ymux-macos`, then open it.
+            - macOS (Apple silicon and Intel): download ymux-macos, run `chmod +x ymux-macos`, then open it.
             - Linux (x86_64): download ymux-linux, run `chmod +x ymux-linux`, then run it. It opens in Chrome or Chromium as an app window.
           files: dist/*
 
