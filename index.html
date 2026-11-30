@@ -283,6 +283,21 @@ h2 { font-size: clamp(30px, 4vw, 46px); line-height: 1.05; letter-spacing: -0.04
 .theme-btn { font: 500 12.5px var(--sans); color: var(--ink-2); background: var(--card); border: 0; box-shadow: 0 0 0 1px var(--ring); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
 .ft-word { font-size: clamp(120px, 27vw, 400px); font-weight: 700; letter-spacing: -0.06em; line-height: .78; text-align: center; margin-top: 28px; color: transparent; background: linear-gradient(180deg, var(--rule) 10%, transparent 92%); -webkit-background-clip: text; background-clip: text; user-select: none; translate: 0 8%; }
 
+
+/* Hero fits the window: the tick row is always on the first screen, clear of the corner objects. */
+.hero { min-height: clamp(560px, calc(100svh - 24px), 860px); }
+.hero-copy { margin-top: clamp(24px, 9svh, 118px); }
+h1 { font-size: clamp(44px, min(7vw, 10.5svh), 84px); }
+.lede { margin-top: clamp(14px, 2.4svh, 22px); }
+.cta { margin-top: clamp(20px, 3.6svh, 34px); }
+.checks { padding: 24px 20px 28px; gap: 28px; }
+.checks span { line-height: 18px; }
+.checks .ck { display: grid; place-items: center; gap: 0; }
+@media (max-width: 1600px), (max-height: 860px) {
+  .hero .stack { transform: rotate(-14deg) scale(.74); transform-origin: 0 100%; bottom: -60px; left: -50px; }
+  .hero .icon3d { width: 180px; height: 180px; right: 56px; bottom: -36px; }
+  .hero .notif { right: 190px; bottom: 96px; width: 232px; }
+}
 @media (max-width: 1000px) {
   .navpill { display: none; }
   .stack { width: 300px; left: -90px; bottom: -110px; transform: rotate(-14deg) scale(.7); transform-origin: 0 100%; }
