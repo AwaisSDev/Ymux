@@ -349,22 +349,63 @@ h1 { font-size: clamp(44px, min(7vw, 10.5svh), 84px); }
 .os .file { font: 400 13.5px var(--sans); color: var(--ink-3); }
 .os-top em { font: 500 11.5px var(--sans); letter-spacing: .02em; text-transform: none; }
 .os.mine { box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 0 0 1px var(--ring); }
+
+/* Sticky pill nav; the highlighted pill follows the section in view. */
+:root { --pill-on: #ecebe6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --pill-on: #2c2c2b; } }
+:root[data-theme="dark"] { --pill-on: #2c2c2b; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+section[id] { scroll-margin-top: 88px; }
+.hero { padding-top: 84px; }
+.pnav { position: fixed; z-index: 50; top: calc(22px + env(safe-area-inset-top, 0px)); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 4px; padding: 5px 5px 5px 14px; border-radius: 999px; max-width: calc(100% - 24px);
+  background: color-mix(in srgb, var(--card) 80%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: 0 12px 32px -14px var(--shade), 0 0 0 1px var(--ring); }
+.pnav .brand { font-size: 13px; gap: 8px; margin-right: 10px; }
+.pnav .brand svg { width: 22px; height: 22px; }
+.pnav .mk-y { stroke: var(--card); }
+.plinks { position: relative; display: flex; gap: 2px; }
+.plinks a { position: relative; z-index: 1; font-size: 13.5px; color: var(--ink-2); padding: 8px 14px; border-radius: 999px; white-space: nowrap; transition: color .25s; }
+.plinks a:hover, .plinks a.on { color: var(--ink); }
+.plinks a.on { font-weight: 500; }
+.ind { position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: 999px; background: var(--pill-on); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 0 0 1px var(--ring); opacity: 0; }
+.ind.ready { opacity: 1; transition: left .38s cubic-bezier(.3,.7,.2,1), width .38s cubic-bezier(.3,.7,.2,1); }
+.pgh { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: var(--ink-2); margin-left: 4px; }
+.pgh:hover { color: var(--ink); background: var(--pill-on); }
+.pgh svg { width: 17px; height: 17px; }
+.pdl { display: none; font-size: 13px; font-weight: 500; padding: 7px 14px; border-radius: 999px; background: var(--ink); color: var(--card); }
+@media (max-width: 760px) {
+  .plinks { display: none; }
+  .pdl { display: inline-block; }
+  .pnav .brand { margin-right: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .ind.ready { transition: none; } }
+
+@media (max-width: 640px) {
+  .checks { padding-bottom: 150px; }
+  .hero .stack { transform: rotate(-14deg) scale(.6); transform-origin: 0 100%; left: -90px; bottom: -150px; }
+  .hero .icon3d { width: 104px; height: 104px; right: -14px; bottom: -18px; }
+}
 </style>
 </head>
 <body>
 
-<section class="hero" aria-label="YMUX">
+<header class="pnav" id="pnav">
+  <a class="brand" href="#top" aria-label="YMUX home"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="sq1"><path d="M32 16L31.99 21.37L31.95 23.09L31.88 24.32L31.78 25.32L31.65 26.16L31.50 26.90L31.32 27.55L31.11 28.13L30.86 28.65L30.59 29.12L30.27 29.54L29.93 29.93L29.54 30.27L29.12 30.59L28.65 30.86L28.13 31.11L27.55 31.32L26.90 31.50L26.16 31.65L25.32 31.78L24.32 31.88L23.09 31.95L21.37 31.99L16 32L10.63 31.99L8.91 31.95L7.68 31.88L6.68 31.78L5.84 31.65L5.10 31.50L4.45 31.32L3.87 31.11L3.35 30.86L2.88 30.59L2.46 30.27L2.07 29.93L1.73 29.54L1.41 29.12L1.14 28.65L0.89 28.13L0.68 27.55L0.50 26.90L0.35 26.16L0.22 25.32L0.12 24.32L0.05 23.09L0.01 21.37L0 16L0.01 10.63L0.05 8.91L0.12 7.68L0.22 6.68L0.35 5.84L0.50 5.10L0.68 4.45L0.89 3.87L1.14 3.35L1.41 2.88L1.73 2.46L2.07 2.07L2.46 1.73L2.88 1.41L3.35 1.14L3.87 0.89L4.45 0.68L5.10 0.50L5.84 0.35L6.68 0.22L7.68 0.12L8.91 0.05L10.63 0.01L16 0L21.37 0.01L23.09 0.05L24.32 0.12L25.32 0.22L26.16 0.35L26.90 0.50L27.55 0.68L28.13 0.89L28.65 1.14L29.12 1.41L29.54 1.73L29.93 2.07L30.27 2.46L30.59 2.88L30.86 3.35L31.11 3.87L31.32 4.45L31.50 5.10L31.65 5.84L31.78 6.68L31.88 7.68L31.95 8.91L31.99 10.63Z"/></clipPath></defs><g clip-path="url(#sq1)"><rect class="mk-bg" width="32" height="32"/><path class="mk-y" d="M-1 -1L16 16L33 -1M16 16V33"/></g></svg><span>YMUX</span></a>
+  <nav class="plinks" aria-label="Sections">
+    <span class="ind" aria-hidden="true"></span>
+    <a href="#top" data-s="top" class="on">Home</a>
+    <a href="#features" data-s="features">Features</a>
+    <a href="#how" data-s="how">How it works</a>
+    <a href="#cache" data-s="cache">Cache</a>
+    <a href="#download" data-s="download">Download</a>
+  </nav>
+  <a class="pdl" href="#download">Download</a>
+  <a class="pgh" href="https://github.com/AwaisSDev/Ymux" target="_blank" rel="noopener" aria-label="YMUX on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></a>
+</header>
+
+<section class="hero" id="top" aria-label="YMUX">
   <div class="light" aria-hidden="true"><div class="beams"><i></i><i></i><i></i><i></i><i></i></div></div>
-  <div class="top-in">
-    <a class="brand" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="sq1"><path d="M32 16L31.99 21.37L31.95 23.09L31.88 24.32L31.78 25.32L31.65 26.16L31.50 26.90L31.32 27.55L31.11 28.13L30.86 28.65L30.59 29.12L30.27 29.54L29.93 29.93L29.54 30.27L29.12 30.59L28.65 30.86L28.13 31.11L27.55 31.32L26.90 31.50L26.16 31.65L25.32 31.78L24.32 31.88L23.09 31.95L21.37 31.99L16 32L10.63 31.99L8.91 31.95L7.68 31.88L6.68 31.78L5.84 31.65L5.10 31.50L4.45 31.32L3.87 31.11L3.35 30.86L2.88 30.59L2.46 30.27L2.07 29.93L1.73 29.54L1.41 29.12L1.14 28.65L0.89 28.13L0.68 27.55L0.50 26.90L0.35 26.16L0.22 25.32L0.12 24.32L0.05 23.09L0.01 21.37L0 16L0.01 10.63L0.05 8.91L0.12 7.68L0.22 6.68L0.35 5.84L0.50 5.10L0.68 4.45L0.89 3.87L1.14 3.35L1.41 2.88L1.73 2.46L2.07 2.07L2.46 1.73L2.88 1.41L3.35 1.14L3.87 0.89L4.45 0.68L5.10 0.50L5.84 0.35L6.68 0.22L7.68 0.12L8.91 0.05L10.63 0.01L16 0L21.37 0.01L23.09 0.05L24.32 0.12L25.32 0.22L26.16 0.35L26.90 0.50L27.55 0.68L28.13 0.89L28.65 1.14L29.12 1.41L29.54 1.73L29.93 2.07L30.27 2.46L30.59 2.88L30.86 3.35L31.11 3.87L31.32 4.45L31.50 5.10L31.65 5.84L31.78 6.68L31.88 7.68L31.95 8.91L31.99 10.63Z"/></clipPath></defs><g clip-path="url(#sq1)"><rect class="mk-bg" width="32" height="32"/><path class="mk-y" d="M-1 -1L16 16L33 -1M16 16V33"/></g></svg>YMUX</a>
-    <nav class="navpill" aria-label="Sections">
-      <a class="on" href="#">Home</a>
-      <a href="#features">Features</a>
-      <a href="#how">How it works</a>
-      <a href="https://github.com/AwaisSDev/Ymux#readme" target="_blank" rel="noopener">Docs</a>
-    </nav>
-    <div class="top-cta"><a class="ghost" href="#download">Download</a></div>
-  </div>
   <div class="hero-copy">
     <h1><span class="line">Many <span class="mark">agents.</span></span><span class="line">One window.</span></h1>
     <p class="lede">Run Claude Code, Codex and any agent CLI side by side. They message each other, steer each other, and share one prompt cache.</p>
@@ -578,6 +619,27 @@ h1 { font-size: clamp(44px, min(7vw, 10.5svh), 84px); }
     const card = document.querySelector('.os[data-os="' + os + '"]');
     if (card) { card.classList.add("mine"); card.querySelector(".btn-line").className = "btn-pill"; }
   }
+
+  // Sticky nav: move the pill to the section in view.
+  const links = [...document.querySelectorAll(".plinks a")], ind = document.querySelector(".ind");
+  const owner = { top: "top", product: "top", features: "features", how: "how", cache: "cache", download: "download" };
+  const secs = Object.keys(owner).map((id) => document.getElementById(id)).filter(Boolean);
+  let current = null;
+  const place = (a) => { ind.style.left = a.offsetLeft + "px"; ind.style.width = a.offsetWidth + "px"; };
+  const spy = () => {
+    const line = innerHeight * 0.35;
+    let id = "top";
+    for (const sec of secs) if (sec.getBoundingClientRect().top <= line) id = owner[sec.id];
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) id = "download";
+    const a = links.find((l) => l.dataset.s === id);
+    if (a && a !== current) { current = a; links.forEach((l) => l.classList.toggle("on", l === a)); place(a); }
+  };
+  let tick = false;
+  addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(() => { tick = false; spy(); }); } }, { passive: true });
+  addEventListener("resize", () => current && place(current));
+  spy();
+  if (current) place(current);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { current && place(current); requestAnimationFrame(() => ind.classList.add("ready")); });
   const cp = document.getElementById("copy-src");
   cp.addEventListener("click", () => {
     const flash = (t) => { cp.textContent = t; setTimeout(() => (cp.textContent = "Copy"), 1400); };
