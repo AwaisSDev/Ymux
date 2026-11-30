@@ -5,14 +5,18 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+
+# macOS runners can queue for a long time, so macOS builds on its own and
+# adds its binary to a release when it is ready instead of holding the
+# Windows and Linux binaries back.
 jobs:
   test:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
-    steps:
+    steps: &build
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -32,13 +36,17 @@ jobs:
           name: ymux-${{ runner.os }}
           path: dist/*
 
-  # Every push to a branch publishes the binaries as the "nightly" release:
+  test-macos:
+    runs-on: macos-latest
+    steps: *build
+
+  # Every push to a branch refreshes the "nightly" pre-release:
   # https://github.com/<owner>/<repo>/releases/tag/nightly
   nightly:
     needs: test
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    steps:
+    steps: &nightly
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -55,37 +63,37 @@ jobs:
             Windows 10/11: download ymux.exe and double-click it. macOS / Linux: download ymux-macos or ymux-linux, chmod +x, and run it (opens in Chrome, Edge or Chromium as an app window).
           files: dist/*
 
-  # A push to the default branch whose Cargo.toml version has no release yet
-  # publishes v<version> as a normal release marked latest, so these links
-  # always serve the newest version:
+  nightly-macos:
+    needs: test-macos
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps: *nightly
+
+  # A push to the default branch publishes v<Cargo.toml version> as a normal
+  # release marked latest, so these links always serve the newest version:
   # https://github.com/<owner>/<repo>/releases/latest/download/ymux.exe
-  # To ship a new version, bump `version` in Cargo.toml.
+  # Files already in the release are kept; missing ones (say, macOS arriving
+  # later) are added. To ship a new version, bump `version` in Cargo.toml.
   release:
     needs: test
     if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
-    steps:
+    steps: &release
       - uses: actions/checkout@v4
       - id: v
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          v="v$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
-          echo "tag=$v" >> "$GITHUB_OUTPUT"
-          if gh release view "$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "new=false" >> "$GITHUB_OUTPUT"; else echo "new=true" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.v.outputs.new == 'true'
-        uses: actions/download-artifact@v4
+        run: echo "tag=v$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
-      - if: steps.v.outputs.new == 'true'
-        uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.v.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: YMUX ${{ steps.v.outputs.tag }}
           prerelease: false
           make_latest: true
+          overwrite_files: false
           body: |
             YMUX ${{ steps.v.outputs.tag }}: a terminal multiplexer for Claude Code, Codex and any agent CLI.
 
@@ -93,3 +101,9 @@ jobs:
             - macOS (Apple silicon): download ymux-macos, run `chmod +x ymux-macos`, then open it.
             - Linux (x86_64): download ymux-linux, run `chmod +x ymux-linux`, then run it. It opens in Chrome or Chromium as an app window.
           files: dist/*
+
+  release-macos:
+    needs: test-macos
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    steps: *release
