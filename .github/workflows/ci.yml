@@ -36,7 +36,7 @@ jobs:
   # https://github.com/<owner>/<repo>/releases/tag/nightly
   nightly:
     needs: test
-    if: github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/')
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -55,26 +55,39 @@ jobs:
             Windows 10/11: download ymux.exe and double-click it. macOS / Linux: download ymux-macos or ymux-linux, chmod +x, and run it (opens in Chrome, Edge or Chromium as an app window).
           files: dist/*
 
-  # Pushing a version tag (v0.1.0, v0.2.0, ...) publishes a normal release and
-  # marks it latest, so these links always serve the newest version:
+  # A push to the default branch whose Cargo.toml version has no release yet
+  # publishes v<version> as a normal release marked latest, so these links
+  # always serve the newest version:
   # https://github.com/<owner>/<repo>/releases/latest/download/ymux.exe
+  # To ship a new version, bump `version` in Cargo.toml.
   release:
     needs: test
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          echo "tag=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "new=false" >> "$GITHUB_OUTPUT"; else echo "new=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.v.outputs.new == 'true'
+        uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
+      - if: steps.v.outputs.new == 'true'
+        uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: YMUX ${{ github.ref_name }}
+          tag_name: ${{ steps.v.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: YMUX ${{ steps.v.outputs.tag }}
           prerelease: false
           make_latest: true
           body: |
-            YMUX ${{ github.ref_name }}: a terminal multiplexer for Claude Code, Codex and any agent CLI.
+            YMUX ${{ steps.v.outputs.tag }}: a terminal multiplexer for Claude Code, Codex and any agent CLI.
 
             - Windows 10/11: download ymux.exe and double-click it.
             - macOS (Apple silicon): download ymux-macos, run `chmod +x ymux-macos`, then open it.
