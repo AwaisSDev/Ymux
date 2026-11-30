@@ -199,3 +199,7 @@ cargo test
 - Gemini, OpenCode and others report state through escape sequences and output only. They have no native hook integration yet.
 - Mouse events are not forwarded to programs in panes. The wheel scrolls ymux's scrollback, or sends arrow keys to full-screen programs.
 - Not tested on a real Windows machine yet. It cross-compiles cleanly, and the Windows smoke test runs in CI.
+
+## License
+
+[MIT](LICENSE). Bundled third-party files keep their own licenses: ConPTY and OpenConsole in `vendor/conpty` (MIT, Microsoft), xterm.js in `web/vendor` (MIT), and the Inter and Geist Mono fonts in `web/vendor/fonts` (SIL Open Font License).
