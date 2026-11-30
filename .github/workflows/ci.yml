@@ -36,7 +36,7 @@ jobs:
   # https://github.com/<owner>/<repo>/releases/tag/nightly
   nightly:
     needs: test
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -53,4 +53,30 @@ jobs:
           body: |
             Built from ${{ github.sha }} (${{ github.ref_name }}).
             Windows 10/11: download ymux.exe and double-click it. macOS / Linux: download ymux-macos or ymux-linux, chmod +x, and run it (opens in Chrome, Edge or Chromium as an app window).
+          files: dist/*
+
+  # Pushing a version tag (v0.1.0, v0.2.0, ...) publishes a normal release and
+  # marks it latest, so these links always serve the newest version:
+  # https://github.com/<owner>/<repo>/releases/latest/download/ymux.exe
+  release:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: YMUX ${{ github.ref_name }}
+          prerelease: false
+          make_latest: true
+          body: |
+            YMUX ${{ github.ref_name }}: a terminal multiplexer for Claude Code, Codex and any agent CLI.
+
+            - Windows 10/11: download ymux.exe and double-click it.
+            - macOS (Apple silicon): download ymux-macos, run `chmod +x ymux-macos`, then open it.
+            - Linux (x86_64): download ymux-linux, run `chmod +x ymux-linux`, then run it. It opens in Chrome or Chromium as an app window.
           files: dist/*
