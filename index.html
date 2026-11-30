@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YMUX · Many agents. One window.</title>
+<meta name="description" content="YMUX is an open-source terminal multiplexer for Claude Code, Codex and any agent CLI. Agents run side by side, message and steer each other, and share one prompt cache. Windows, macOS and Linux.">
+<meta property="og:title" content="YMUX · Many agents. One window.">
+<meta property="og:description" content="YMUX is an open-source terminal multiplexer for Claude Code, Codex and any agent CLI. Agents run side by side, message and steer each other, and share one prompt cache. Windows, macOS and Linux.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="app-light.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e9e8e4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0c" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3CclipPath id='c'%3E%3Cpath d='M32 16L31.99 21.37L31.95 23.09L31.88 24.32L31.78 25.32L31.65 26.16L31.50 26.90L31.32 27.55L31.11 28.13L30.86 28.65L30.59 29.12L30.27 29.54L29.93 29.93L29.54 30.27L29.12 30.59L28.65 30.86L28.13 31.11L27.55 31.32L26.90 31.50L26.16 31.65L25.32 31.78L24.32 31.88L23.09 31.95L21.37 31.99L16 32L10.63 31.99L8.91 31.95L7.68 31.88L6.68 31.78L5.84 31.65L5.10 31.50L4.45 31.32L3.87 31.11L3.35 30.86L2.88 30.59L2.46 30.27L2.07 29.93L1.73 29.54L1.41 29.12L1.14 28.65L0.89 28.13L0.68 27.55L0.50 26.90L0.35 26.16L0.22 25.32L0.12 24.32L0.05 23.09L0.01 21.37L0 16L0.01 10.63L0.05 8.91L0.12 7.68L0.22 6.68L0.35 5.84L0.50 5.10L0.68 4.45L0.89 3.87L1.14 3.35L1.41 2.88L1.73 2.46L2.07 2.07L2.46 1.73L2.88 1.41L3.35 1.14L3.87 0.89L4.45 0.68L5.10 0.50L5.84 0.35L6.68 0.22L7.68 0.12L8.91 0.05L10.63 0.01L16 0L21.37 0.01L23.09 0.05L24.32 0.12L25.32 0.22L26.16 0.35L26.90 0.50L27.55 0.68L28.13 0.89L28.65 1.14L29.12 1.41L29.54 1.73L29.93 2.07L30.27 2.46L30.59 2.88L30.86 3.35L31.11 3.87L31.32 4.45L31.50 5.10L31.65 5.84L31.78 6.68L31.88 7.68L31.95 8.91L31.99 10.63Z'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='32' height='32' fill='%23191919'/%3E%3Cpath d='M-1 -1L16 16L33 -1M16 16V33' stroke='%23ffffff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+html, body { margin: 0; } img { max-width: 100%; } [hidden] { display: none !important; }
+/* Layout: Ardent-style framed hero on a sunlit wall, the real app, then compact two-column sections. Light by default, dark follows the viewer. */
+:root {
+  --page: #e9e8e4; --wall: #f4f3f0; --hero-a: #f7f6f3; --card: #ffffff; --panel-a: #f6f5f2; --panel-b: #efeee9;
+  --ink: #232220; --ink-2: #6b6a66; --ink-3: #9a9893; --rule: rgba(35,34,32,.12); --ring: rgba(0,0,0,.05);
+  --shade: rgba(60,45,20,.30); --beam: rgba(140,130,112,.24); --glow: rgba(255,255,255,.9);
+  --marker: #f7c948; --marker-ink: #1c1b19; --attn: #d44c47;
+  --btn-a: #4a4a4a; --btn-b: #2b2b2b; --btn-c: #1d1d1d; --btn-fg: #ffffff;
+  --tile-a: #3c3c3c; --tile-b: #1c1c1c; --tile-c: #0f0f0f; --tile-y: #f4f3f0;
+  --y-bg: #ffffff; --y-side: #f7f7f5; --y-text: #37352f; --y-text-2: #787774; --y-text-3: #a5a29a;
+  --y-line: rgba(55,53,47,.09); --y-line-2: rgba(55,53,47,.16); --y-active: rgba(55,53,47,.07);
+  --t-green: #3b7d4f; --t-red: #c4473a; --t-dim: #a5a29a; --t-claude: #d77757;
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --page: #0d0d0c; --wall: #151514; --hero-a: #1a1a19; --card: #1b1b1a; --panel-a: #212120; --panel-b: #1a1a19;
+  --ink: #ededeb; --ink-2: #a3a29e; --ink-3: #6d6c68; --rule: rgba(255,255,255,.1); --ring: rgba(255,255,255,.07);
+  --shade: rgba(0,0,0,.6); --beam: rgba(255,255,255,.045); --glow: rgba(255,255,255,.05);
+  --btn-a: #ffffff; --btn-b: #ececea; --btn-c: #d6d5d1; --btn-fg: #141414;
+  --tile-a: #fafaf8; --tile-b: #e2e1dd; --tile-c: #c9c8c3; --tile-y: #151514;
+  --y-bg: #121212; --y-side: #171717; --y-text: #ececec; --y-text-2: #a3a3a3; --y-text-3: #6b6b6b;
+  --y-line: rgba(255,255,255,.07); --y-line-2: rgba(255,255,255,.12); --y-active: rgba(255,255,255,.08);
+  --t-green: #7fb98a; --t-red: #e06c62; --t-dim: #6b6b6b; --attn: #e5655b;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --page: #0d0d0c; --wall: #151514; --hero-a: #1a1a19; --card: #1b1b1a; --panel-a: #212120; --panel-b: #1a1a19;
+  --ink: #ededeb; --ink-2: #a3a29e; --ink-3: #6d6c68; --rule: rgba(255,255,255,.1); --ring: rgba(255,255,255,.07);
+  --shade: rgba(0,0,0,.6); --beam: rgba(255,255,255,.045); --glow: rgba(255,255,255,.05);
+  --btn-a: #ffffff; --btn-b: #ececea; --btn-c: #d6d5d1; --btn-fg: #141414;
+  --tile-a: #fafaf8; --tile-b: #e2e1dd; --tile-c: #c9c8c3; --tile-y: #151514;
+  --y-bg: #121212; --y-side: #171717; --y-text: #ececec; --y-text-2: #a3a3a3; --y-text-3: #6b6b6b;
+  --y-line: rgba(255,255,255,.07); --y-line-2: rgba(255,255,255,.12); --y-active: rgba(255,255,255,.08);
+  --t-green: #7fb98a; --t-red: #e06c62; --t-dim: #6b6b6b; --attn: #e5655b;
+  color-scheme: dark; }
+/* The real app, in the theme the viewer sees. */
+.only-dark { display: none !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .only-dark { display: block !important; } :root:not([data-theme="light"]) .only-light { display: none !important; } }
+:root[data-theme="dark"] .only-dark { display: block !important; }
+:root[data-theme="dark"] .only-light { display: none !important; }
+
+* { box-sizing: border-box; }
+body { background: var(--page); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+code { font-family: var(--mono); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 8px; }
+.sq { corner-shape: squircle; }
+
+/* Sunlight through a window */
+.light { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.light::before { content: ""; position: absolute; inset: -20% -10%; background: radial-gradient(60% 50% at 30% 20%, var(--glow), transparent 70%); }
+.beams { position: absolute; inset: -40% -20%; transform: rotate(-24deg); display: flex; gap: 8vw; justify-content: center; filter: blur(30px); }
+.beams i { display: block; width: 7vw; height: 100%; background: linear-gradient(180deg, transparent, var(--beam) 30%, var(--beam) 70%, transparent); }
+.beams i:nth-child(2) { width: 2.2vw; } .beams i:nth-child(4) { width: 3vw; }
+
+/* Brand mark */
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 650; font-size: 15px; letter-spacing: .08em; }
+.brand svg { width: 24px; height: 24px; }
+.mk-bg { fill: var(--ink); } .mk-y { fill: none; stroke: var(--wall); stroke-width: 2.6; stroke-linecap: round; }
+
+/* Hero */
+.hero { position: relative; margin: 12px; border-radius: 28px; corner-shape: squircle; overflow: hidden; min-height: 760px; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--hero-a), var(--wall)); box-shadow: 0 0 0 1px var(--ring); }
+.top-in { position: relative; z-index: 3; width: 100%; max-width: 1240px; margin: 0 auto; display: flex; align-items: center; height: 76px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+.top-in .brand { flex: 1; }
+.navpill { display: flex; gap: 2px; padding: 4px; }
+.navpill a { font-size: 13.5px; color: var(--ink-2); padding: 7px 14px; border-radius: 999px; }
+.navpill a:hover { color: var(--ink); }
+.navpill a.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 0 0 1px var(--ring); font-weight: 500; }
+.top-cta { flex: 1; display: flex; justify-content: flex-end; }
+.ghost { font-size: 13.5px; font-weight: 500; padding: 8px 15px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--ring); }
+.hero-copy { position: relative; z-index: 2; text-align: center; margin: 118px auto 0; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: clamp(44px, 7vw, 84px); line-height: 1.02; letter-spacing: -0.045em; font-weight: 600; margin: 0; }
+h1 .line { display: block; }
+.mark { position: relative; display: inline-block; padding: 0 .08em; z-index: 0; color: var(--marker-ink); }
+.mark::before { content: ""; position: absolute; z-index: -1; left: -.02em; right: -.06em; top: .1em; bottom: .02em; background: linear-gradient(180deg, #ffd65a, var(--marker) 60%, #e8b52a); transform: rotate(-1.2deg);
+  clip-path: polygon(0 4%, 6% 0, 14% 3%, 25% 0, 38% 2%, 52% 0, 64% 3%, 78% 0, 90% 2%, 100% 0, 98% 22%, 100% 44%, 97% 63%, 100% 82%, 98% 100%, 86% 97%, 72% 100%, 58% 97%, 44% 100%, 30% 97%, 16% 100%, 4% 97%, 0 100%, 2% 76%, 0 52%, 3% 30%); }
+.lede { font-size: clamp(16px, 1.5vw, 18px); line-height: 1.55; color: var(--ink-2); max-width: 40ch; margin: 22px auto 0; }
+.cta { display: flex; gap: 14px; justify-content: center; align-items: center; margin-top: 34px; flex-wrap: wrap; }
+.btn-pill { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 48px; padding: 0 24px; border-radius: 999px; color: var(--btn-fg); font-size: 15px; font-weight: 500;
+  background: linear-gradient(180deg, var(--btn-a), var(--btn-b) 45%, var(--btn-c)); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -2px 4px rgba(0,0,0,.25), 0 10px 22px -6px var(--shade), 0 2px 4px rgba(0,0,0,.12); }
+.btn-pill:hover { filter: brightness(1.08); }
+.btn-pill svg { width: 16px; height: 16px; }
+.textlink { font-size: 15px; font-weight: 500; color: var(--ink-2); }
+.textlink:hover { color: var(--ink); }
+.fine { margin-top: 16px; font: 13px/1.4 var(--sans); color: var(--ink-3); }
+.checks { position: relative; z-index: 2; display: flex; justify-content: center; gap: 26px; flex-wrap: wrap; margin-top: auto; padding: 40px 20px 36px; font-size: 14px; color: var(--ink-2); }
+.checks span { display: inline-flex; align-items: center; gap: 8px; }
+.ck { width: 18px; height: 18px; border-radius: 50%; background: var(--ink); display: grid; place-items: center; flex: none; }
+.ck svg { width: 11px; height: 11px; color: var(--wall); }
+
+/* Corner objects */
+.obj { position: absolute; z-index: 1; pointer-events: none; }
+.stack { left: -40px; bottom: -70px; width: 420px; height: 330px; transform: rotate(-14deg); }
+.card { position: absolute; width: 360px; height: 230px; border-radius: 22px; corner-shape: squircle; overflow: hidden; box-shadow: 0 30px 50px -20px var(--shade), 0 8px 16px rgba(0,0,0,.1), inset 0 1px 0 rgba(255,255,255,.4); }
+.card .bar { height: 30px; display: flex; align-items: center; gap: 7px; padding: 0 12px; font: 600 11px/1 var(--sans); }
+.card .bar b { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.35); }
+.card pre { margin: 0; padding: 10px 14px; font: 500 11px/1.6 var(--mono); }
+.card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.28), transparent 38%); }
+.c1 { left: 0; top: 0; background: #e9e4d8; color: #57524a; transform: translate(10px, 0) rotate(-4deg); } .c1 .bar { background: #ddd6c6; }
+.c2 { left: 26px; top: 40px; background: #1f2a44; color: #c9d4ee; transform: rotate(-1deg); } .c2 .bar { background: #18223a; color: #9fb0d8; }
+.c3 { left: 52px; top: 82px; background: #fbfaf7; color: #37352f; transform: rotate(2deg); } .c3 .bar { background: #f1efe9; color: #787774; }
+.c3 .o { color: #d77757; } .c3 .g { color: #3b7d4f; } .c3 .d { color: #a5a29a; } .c2 .g { color: #8fd19e; } .c2 .d { color: #6f7fa6; }
+.icon3d { right: 80px; bottom: -30px; width: 230px; height: 230px; transform: rotate(11deg); }
+.tile { width: 100%; height: 100%; border-radius: 30%; corner-shape: squircle; position: relative; overflow: hidden; background: linear-gradient(155deg, var(--tile-a), var(--tile-b) 55%, var(--tile-c));
+  box-shadow: 0 40px 60px -24px var(--shade), 0 12px 22px rgba(0,0,0,.15), inset 0 2px 1px rgba(255,255,255,.25), inset 0 -6px 14px rgba(0,0,0,.3); }
+.tile svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tile svg path { stroke: var(--tile-y); }
+.tile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.22), transparent 40%); }
+.notif { z-index: 2; right: 240px; bottom: 118px; width: 250px; transform: rotate(-6deg); background: var(--card); border-radius: 20px; corner-shape: squircle; padding: 13px 15px; box-shadow: 0 24px 40px -16px var(--shade), 0 0 0 1px var(--ring); font-size: 12.5px; }
+.notif .h { display: flex; align-items: center; gap: 7px; font-weight: 600; }
+.notif .h i { width: 7px; height: 7px; border-radius: 50%; background: var(--attn); }
+.notif .h span { margin-left: auto; color: var(--attn); font-weight: 500; font-size: 11.5px; }
+.notif p { margin: 5px 0 0; color: var(--ink-2); line-height: 1.4; }
+
+/* Sections */
+.sec { position: relative; padding-block: 104px 0; }
+.sec-in { max-width: 1240px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+h2 { font-size: clamp(30px, 4vw, 46px); line-height: 1.05; letter-spacing: -0.04em; font-weight: 600; margin: 0; text-wrap: balance; }
+.sub { color: var(--ink-2); font-size: 16.5px; line-height: 1.55; margin: 16px 0 0; max-width: 48ch; }
+.center { text-align: center; } .center .sub { margin-left: auto; margin-right: auto; }
+.hl { position: relative; white-space: nowrap; z-index: 0; color: var(--marker-ink); }
+.hl::before { content: ""; position: absolute; z-index: -1; left: -.04em; right: -.04em; top: .08em; bottom: .02em; background: var(--marker); transform: rotate(-1deg); border-radius: 2px; }
+
+/* The real app */
+.shot { margin-top: 44px; border-radius: 18px; corner-shape: squircle; overflow: hidden; box-shadow: 0 50px 90px -30px var(--shade), 0 18px 36px -12px rgba(0,0,0,.12), 0 0 0 1px var(--ring); background: var(--y-bg); }
+.shot img { display: block; width: 100%; height: auto; }
+
+/* Works with */
+.works-in { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 36px; padding-top: 56px; color: var(--ink-3); font-size: 15px; font-weight: 500; }
+.works-in .lbl { width: 100%; text-align: center; font-size: 13px; font-weight: 400; margin-bottom: 4px; }
+.works-in span { display: inline-flex; align-items: center; gap: 8px; }
+.works-in svg { width: 17px; height: 17px; }
+
+/* Feature cards */
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 48px; }
+.fc { background: var(--card); border-radius: 24px; corner-shape: squircle; padding: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 0 0 1px var(--ring); display: flex; flex-direction: column; min-width: 0; }
+.fc.wide { grid-column: span 2; }
+.fc-art { position: relative; height: 220px; border-radius: 18px; corner-shape: squircle; background: linear-gradient(180deg, var(--panel-a), var(--panel-b)); overflow: hidden; display: grid; place-items: center; }
+.fc-txt { padding: 16px 14px 12px; }
+.fc-txt h3 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
+.fc-txt p { margin: 6px 0 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.5; }
+.fc-txt code, .mlist code { font-size: 12.5px; color: var(--ink-2); background: var(--panel-b); padding: 2px 6px; border-radius: 6px; corner-shape: squircle; }
+.mini { position: relative; background: var(--y-bg); color: var(--y-text); border-radius: 16px; corner-shape: squircle; box-shadow: 0 16px 30px -14px var(--shade), 0 0 0 1px var(--y-line-2); }
+.mini-term { width: 86%; font: 11.5px/1.65 var(--mono); padding: 12px 14px; white-space: pre; overflow: hidden; margin-bottom: 30px; }
+.mini-term .p { color: var(--y-text-3); } .mini-term .ok { color: var(--t-green); }
+.chips { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; display: flex; gap: 4px; background: var(--y-bg); padding: 4px; border-radius: 999px; box-shadow: 0 8px 20px -8px var(--shade), 0 0 0 1px var(--y-line-2); font-size: 11.5px; }
+.chips span { padding: 4px 9px; border-radius: 999px; color: var(--y-text-2); }
+.chips span.on { background: var(--y-text); color: var(--y-bg); }
+.mini-list { width: 78%; padding: 6px; font-size: 12.5px; margin-bottom: 64px; }
+.mini-list .row { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 8px; corner-shape: squircle; }
+.mini-list .row svg { width: 13px; height: 13px; color: var(--y-text-3); }
+.mini-list .row .s { margin-left: auto; font-size: 11.5px; color: var(--y-text-3); }
+.mini-list .row.attn { background: var(--y-active); } .mini-list .row.attn .s { color: var(--attn); }
+.approve { position: absolute; right: 7%; bottom: 16px; width: 58%; padding: 11px 12px; font-size: 12px; }
+.approve b { font-weight: 600; display: block; }
+.approve span { color: var(--y-text-2); display: block; margin-top: 3px; font: 11px var(--mono); }
+.approve .btns { display: flex; gap: 6px; margin-top: 9px; }
+.approve .btns i { font-style: normal; font-size: 11.5px; padding: 4px 10px; border-radius: 8px; corner-shape: squircle; box-shadow: inset 0 0 0 1px var(--y-line-2); }
+.approve .btns i.yes { background: var(--y-text); color: var(--y-bg); box-shadow: none; }
+.bubbles { width: 84%; display: grid; gap: 10px; }
+.bub { padding: 10px 12px; font-size: 12px; line-height: 1.45; }
+.bub .who { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 11.5px; margin-bottom: 4px; }
+.bub .who em { font-style: normal; font-weight: 500; color: var(--y-text-3); margin-left: auto; }
+.bub .tag { font: 10.5px var(--mono); color: var(--y-text-3); }
+.bub.right { margin-left: 18%; }
+.dotc { width: 7px; height: 7px; border-radius: 50%; background: var(--y-text-3); }
+.fan { position: relative; width: 92%; height: 190px; }
+.fan svg.lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fan svg.lines path { fill: none; stroke: var(--y-line-2); stroke-width: 1.2; stroke-dasharray: 3 4; }
+.node { position: absolute; padding: 8px 11px; font-size: 12px; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.node svg { width: 13px; height: 13px; color: var(--y-text-3); }
+.node .ck { width: 14px; height: 14px; background: var(--y-text); }
+.node .ck svg { width: 9px; height: 9px; color: var(--y-bg); }
+.node em { font-style: normal; color: var(--y-text-3); font-size: 11px; }
+.usage-mini { width: 84%; padding: 14px 16px; }
+.usage-mini .top { display: flex; align-items: baseline; gap: 8px; }
+.usage-mini .top b { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; }
+.usage-mini .top span { color: var(--y-text-2); font-size: 12px; }
+.ubar { display: grid; grid-template-columns: 74px 1fr 40px; align-items: center; gap: 10px; font-size: 11.5px; margin-top: 9px; color: var(--y-text-2); }
+.ubar .t { height: 6px; border-radius: 3px; background: var(--y-line); overflow: hidden; }
+.ubar .t i { display: block; height: 100%; background: var(--y-text); border-radius: 3px; }
+.ubar .v { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* How it works: steps beside one compact team card */
+.duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center; }
+.steps { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 0; }
+.steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 4px 12px; padding: 14px 0; border-top: 1px solid var(--rule); }
+.steps li:last-child { border-bottom: 1px solid var(--rule); }
+.steps .n { font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; padding-top: 2px; }
+.steps b { font-size: 15px; font-weight: 600; }
+.steps p { grid-column: 2; margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+.team { background: var(--card); border-radius: 24px; corner-shape: squircle; padding: 8px; box-shadow: 0 30px 60px -36px var(--shade), 0 0 0 1px var(--ring); }
+.team-in { border-radius: 18px; corner-shape: squircle; background: linear-gradient(180deg, var(--panel-a), var(--panel-b)); padding: 18px 18px 8px; }
+.lead { display: flex; align-items: center; gap: 12px; }
+.lead .tile { width: 40px; height: 40px; flex: none; box-shadow: 0 8px 16px -8px var(--shade), inset 0 1px 1px rgba(255,255,255,.25); }
+.lead b { font-size: 15px; font-weight: 600; display: block; }
+.lead small { font-size: 12.5px; color: var(--ink-3); }
+.lead .pill { margin-left: auto; }
+.pill { font-size: 11.5px; font-weight: 500; padding: 3px 9px; border-radius: 999px; background: var(--card); color: var(--ink-2); box-shadow: 0 0 0 1px var(--ring); white-space: nowrap; }
+.pill.attn { color: var(--attn); }
+.tree { position: relative; margin: 14px 0 0 19px; padding-left: 22px; border-left: 1px solid var(--rule); }
+.helper { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; background: var(--card); border-radius: 14px; corner-shape: squircle; padding: 11px 13px; box-shadow: 0 0 0 1px var(--ring); margin-bottom: 10px; }
+.helper::before { content: ""; position: absolute; left: -23px; top: 50%; width: 22px; height: 1px; background: var(--rule); }
+.helper b { font-size: 14px; font-weight: 600; }
+.helper b small { font-weight: 400; color: var(--ink-3); font-size: 12px; margin-left: 6px; }
+.helper p { grid-column: 1 / -1; margin: 0; font-size: 12.5px; color: var(--ink-2); }
+.prog { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--rule); overflow: hidden; }
+.prog i { display: block; height: 100%; background: var(--ink); }
+.prog.attn i { background: var(--attn); }
+
+/* Cache: one quiet card beside the explanations */
+.cs-card { background: var(--card); border-radius: 24px; corner-shape: squircle; padding: 30px 32px; box-shadow: 0 30px 60px -36px var(--shade), 0 0 0 1px var(--ring); min-width: 0; }
+.cs-card small { font-size: 12.5px; color: var(--ink-3); }
+.cs-big { font-size: clamp(52px, 6vw, 72px); font-weight: 600; letter-spacing: -0.05em; line-height: 1; margin-top: 14px; font-variant-numeric: tabular-nums; }
+.cs-was { margin: 10px 0 0; font-size: 15px; color: var(--ink-2); }
+.cs-was s { color: var(--ink-3); }
+.cs-bar { height: 8px; border-radius: 4px; background: var(--marker); margin-top: 28px; overflow: hidden; }
+.cs-bar i { display: block; height: 100%; background: var(--ink); }
+.cs-line { margin: 10px 0 0; font-size: 13.5px; color: var(--ink-2); }
+.cs-line b { color: var(--ink); font-weight: 600; }
+.mlist { margin: 28px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; }
+.mlist div { min-width: 0; }
+.mlist b { display: block; font-size: 15px; font-weight: 600; }
+.mlist p { margin: 5px 0 0; font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+
+/* Download, framed like the hero */
+.dl-frame { position: relative; margin: 104px 12px 0; border-radius: 28px; corner-shape: squircle; overflow: hidden; background: linear-gradient(180deg, var(--hero-a), var(--wall)); box-shadow: 0 0 0 1px var(--ring); padding-block: 92px 140px; }
+.dl-copy { position: relative; z-index: 2; text-align: center; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.dl-copy h2 { font-size: clamp(36px, 5.4vw, 64px); line-height: 1.03; letter-spacing: -0.045em; }
+.dl-copy .sub { margin: 18px auto 0; max-width: 46ch; }
+.oses { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 1000px; margin: 44px auto 0; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.os { background: var(--card); border-radius: 20px; corner-shape: squircle; padding: 20px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 0 0 1px var(--ring); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.os.mine { box-shadow: 0 18px 34px -18px var(--shade), 0 0 0 1.5px var(--ink); }
+.os h3 { margin: 0; font-size: 17px; font-weight: 600; display: flex; align-items: center; }
+.os h3 em { margin-left: auto; font-style: normal; font: 500 10.5px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); }
+.os .file { font: 12.5px var(--mono); color: var(--ink-3); }
+.os p { margin: 8px 0 16px; color: var(--ink-2); font-size: 14px; line-height: 1.5; flex: 1; }
+.os p code { font-size: 12.5px; }
+.os .btn-pill { height: 42px; font-size: 14px; }
+.btn-line { display: inline-flex; justify-content: center; align-items: center; height: 42px; border-radius: 999px; font-size: 14px; font-weight: 500; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); }
+.btn-line:hover { background: var(--panel-b); }
+.srcline { position: relative; z-index: 2; max-width: 1000px; margin: 12px auto 0; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.srcbox { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 20px; corner-shape: squircle; padding: 12px 12px 12px 18px; box-shadow: 0 0 0 1px var(--ring); min-width: 0; }
+.srcbox code { font-size: 13px; overflow-x: auto; white-space: nowrap; flex: 1; min-width: 0; }
+.srcbox code span { color: var(--ink-3); }
+.srcbox small { color: var(--ink-3); font-size: 12.5px; white-space: nowrap; }
+.copy { font: 500 12.5px var(--sans); background: var(--panel-b); color: var(--ink); border: 0; box-shadow: inset 0 0 0 1px var(--ring); border-radius: 11px; corner-shape: squircle; padding: 7px 11px; cursor: pointer; }
+.dl-frame .stack { bottom: -120px; left: -80px; transform: rotate(-14deg) scale(.8); transform-origin: 0 100%; }
+.dl-frame .icon3d { width: 170px; height: 170px; right: 40px; bottom: -40px; }
+
+/* Footer */
+.ft { position: relative; overflow: hidden; }
+.ft-in { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 40px; padding: 80px max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); }
+.ft .mk-y { stroke: var(--page); }
+.ft-brand .brand { font-size: 14px; }
+.ft-brand p { color: var(--ink-2); font-size: 14.5px; line-height: 1.6; margin: 16px 0 0; max-width: 34ch; }
+.ft-gh { display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; font-size: 13.5px; font-weight: 500; padding: 8px 14px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--ring); }
+.ft-gh svg { width: 16px; height: 16px; }
+.ft-col { display: flex; flex-direction: column; gap: 11px; font-size: 14px; }
+.ft-col b { font-weight: 600; margin-bottom: 4px; }
+.ft-col a { color: var(--ink-2); } .ft-col a:hover { color: var(--ink); }
+.ft-bot { max-width: 1240px; margin: 60px auto 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; padding: 20px max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-3); }
+.theme-btn { font: 500 12.5px var(--sans); color: var(--ink-2); background: var(--card); border: 0; box-shadow: 0 0 0 1px var(--ring); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.ft-word { font-size: clamp(120px, 27vw, 400px); font-weight: 700; letter-spacing: -0.06em; line-height: .78; text-align: center; margin-top: 28px; color: transparent; background: linear-gradient(180deg, var(--rule) 10%, transparent 92%); -webkit-background-clip: text; background-clip: text; user-select: none; translate: 0 8%; }
+
+@media (max-width: 1000px) {
+  .navpill { display: none; }
+  .stack { width: 300px; left: -90px; bottom: -110px; transform: rotate(-14deg) scale(.7); transform-origin: 0 100%; }
+  .icon3d { width: 150px; height: 150px; right: -20px; bottom: -30px; }
+  .notif { display: none; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .duo { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .duo.flip .cs-card { order: 2; }
+  .oses { grid-template-columns: minmax(0, 1fr); max-width: 520px; }
+  .srcline { max-width: 520px; }
+  .ft-in { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ft-brand { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .hero { min-height: 640px; }
+  .hero-copy { margin-top: 72px; }
+  .stack { opacity: .9; bottom: -150px; }
+  .icon3d { width: 110px; height: 110px; right: -16px; bottom: -20px; }
+  .checks { gap: 12px 20px; font-size: 13px; padding-bottom: 170px; }
+  .sec { padding-block: 80px 0; }
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .fc.wide { grid-column: auto; }
+  .fan { position: absolute; left: 50%; top: 50%; width: 600px; transform: translate(-50%, -50%) scale(.54); }
+  .mlist { grid-template-columns: minmax(0, 1fr); }
+  .cs-card { padding: 24px; }
+  .srcbox small { display: none; }
+  .ft-in { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; padding-top: 64px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero .obj { animation: rise .9s cubic-bezier(.2,.7,.2,1) both; }
+  .hero .icon3d { animation-delay: .08s; } .hero .notif { animation-delay: .16s; }
+  @keyframes rise { from { translate: 0 40px; opacity: .0001; } }
+}
+
+/* OS logos on the download cards */
+:root { --os-tile: #f1f0ec; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --os-tile: #262625; } }
+:root[data-theme="dark"] { --os-tile: #262625; }
+.os { padding: 22px; gap: 2px; }
+.os-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+.os-top em { font-style: normal; font: 500 10.5px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); padding-top: 4px; }
+.os-ico { width: 52px; height: 52px; border-radius: 16px; corner-shape: squircle; background: var(--os-tile); color: var(--ink); display: grid; place-items: center; box-shadow: inset 0 0 0 1px var(--ring); }
+.os-ico svg { width: 26px; height: 26px; }
+.os h3 { font-size: 18px; }
+.os p { margin: 8px 0 18px; }
+
+.os-ico img { display: block; width: 28px; height: auto; }
+.os-ico img[src="os-linux.png"] { width: 25px; }
+.os .file { font: 400 13.5px var(--sans); color: var(--ink-3); }
+.os-top em { font: 500 11.5px var(--sans); letter-spacing: .02em; text-transform: none; }
+.os.mine { box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 0 0 1px var(--ring); }
+</style>
+</head>
+<body>
+
+<section class="hero" aria-label="YMUX">
+  <div class="light" aria-hidden="true"><div class="beams"><i></i><i></i><i></i><i></i><i></i></div></div>
+  <div class="top-in">
+    <a class="brand" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="sq1"><path d="M32 16L31.99 21.37L31.95 23.09L31.88 24.32L31.78 25.32L31.65 26.16L31.50 26.90L31.32 27.55L31.11 28.13L30.86 28.65L30.59 29.12L30.27 29.54L29.93 29.93L29.54 30.27L29.12 30.59L28.65 30.86L28.13 31.11L27.55 31.32L26.90 31.50L26.16 31.65L25.32 31.78L24.32 31.88L23.09 31.95L21.37 31.99L16 32L10.63 31.99L8.91 31.95L7.68 31.88L6.68 31.78L5.84 31.65L5.10 31.50L4.45 31.32L3.87 31.11L3.35 30.86L2.88 30.59L2.46 30.27L2.07 29.93L1.73 29.54L1.41 29.12L1.14 28.65L0.89 28.13L0.68 27.55L0.50 26.90L0.35 26.16L0.22 25.32L0.12 24.32L0.05 23.09L0.01 21.37L0 16L0.01 10.63L0.05 8.91L0.12 7.68L0.22 6.68L0.35 5.84L0.50 5.10L0.68 4.45L0.89 3.87L1.14 3.35L1.41 2.88L1.73 2.46L2.07 2.07L2.46 1.73L2.88 1.41L3.35 1.14L3.87 0.89L4.45 0.68L5.10 0.50L5.84 0.35L6.68 0.22L7.68 0.12L8.91 0.05L10.63 0.01L16 0L21.37 0.01L23.09 0.05L24.32 0.12L25.32 0.22L26.16 0.35L26.90 0.50L27.55 0.68L28.13 0.89L28.65 1.14L29.12 1.41L29.54 1.73L29.93 2.07L30.27 2.46L30.59 2.88L30.86 3.35L31.11 3.87L31.32 4.45L31.50 5.10L31.65 5.84L31.78 6.68L31.88 7.68L31.95 8.91L31.99 10.63Z"/></clipPath></defs><g clip-path="url(#sq1)"><rect class="mk-bg" width="32" height="32"/><path class="mk-y" d="M-1 -1L16 16L33 -1M16 16V33"/></g></svg>YMUX</a>
+    <nav class="navpill" aria-label="Sections">
+      <a class="on" href="#">Home</a>
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="https://github.com/AwaisSDev/Ymux#readme" target="_blank" rel="noopener">Docs</a>
+    </nav>
+    <div class="top-cta"><a class="ghost" href="#download">Download</a></div>
+  </div>
+  <div class="hero-copy">
+    <h1><span class="line">Many <span class="mark">agents.</span></span><span class="line">One window.</span></h1>
+    <p class="lede">Run Claude Code, Codex and any agent CLI side by side. They message each other, steer each other, and share one prompt cache.</p>
+    <div class="cta">
+      <a class="btn-pill" id="dl-main" href="https://github.com/AwaisSDev/Ymux/releases/latest"><span id="dl-label">Download free</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg></a>
+      <a class="textlink" href="https://github.com/AwaisSDev/Ymux" target="_blank" rel="noopener">View on GitHub →</a>
+    </div>
+    <div class="fine">Open source · Windows, macOS, Linux</div>
+  </div>
+  <div class="obj stack" aria-hidden="true">
+    <div class="card c1"><div class="bar"><b></b>Gemini CLI</div><pre>✦ Reading docs/api.md
+✦ Summarising 14 endpoints
+  wrote docs/summary.md</pre></div>
+    <div class="card c2"><div class="bar"><b></b>Codex · migrations</div><pre>› drop users.legacy_id
+<span class="d">• Ran</span> rg "legacy_id" -n
+<span class="d">  └</span> src/db/users.rs:41
+<span class="g">• Proposed</span> 0042_drop_legacy_id.sql</pre></div>
+    <div class="card c3"><div class="bar"><b style="background:#e3ddd2"></b>Claude Code · tests</div><pre><span class="o">●</span> Update(src/auth/refresh.rs)
+<span class="d">  ⎿</span>  9 additions, 2 removals
+<span class="o">●</span> Bash(cargo test -q auth::)
+<span class="d">  ⎿</span>  test result: <span class="g">ok</span>. 31 passed
+<span class="o">●</span> Refresh renews expired tokens.</pre></div>
+  </div>
+  <div class="obj notif" aria-hidden="true"><div class="h"><i></i>migrations<span>Needs you</span></div><p>Drop column users.legacy_id? 3 rows still reference it.</p></div>
+  <div class="obj icon3d" aria-hidden="true"><div class="tile"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M-1 -1L16 16L33 -1M16 16V33" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+  <div class="checks">
+    <span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg></span>Any agent CLI</span>
+    <span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg></span>Knows who needs you</span>
+    <span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg></span>One shared prompt cache</span>
+  </div>
+</section>
+
+<section class="sec" id="product">
+  <div class="sec-in">
+    <div class="center">
+      <h2>A lead agent, and the helpers it runs</h2>
+      <p class="sub">The lead starts two helpers, puts one on a cheaper model, and checks their work. The one that needs a decision waits for you.</p>
+    </div>
+    <figure class="shot" style="margin-inline:0">
+      <img class="only-light" src="app-light.webp" width="2480" height="1520" alt="YMUX in its light theme: a lead Claude Code session on the left has started a tests helper and a Codex migrations helper on the right; the migrations pane is waiting for approval">
+      <img class="only-dark" src="app-dark.webp" width="2480" height="1520" alt="YMUX in its dark theme: a lead Claude Code session on the left has started a tests helper and a Codex migrations helper on the right; the migrations pane is waiting for approval">
+    </figure>
+  </div>
+  <div class="sec-in works-in">
+    <div class="lbl">Runs the agents you already use</div>
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="m7.5 10 3 2-3 2" stroke-linecap="round" stroke-linejoin="round"/></svg>Claude Code</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="m7.5 10 3 2-3 2" stroke-linecap="round" stroke-linejoin="round"/></svg>Codex</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="m7.5 10 3 2-3 2" stroke-linecap="round" stroke-linejoin="round"/></svg>Gemini CLI</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="m7.5 10 3 2-3 2" stroke-linecap="round" stroke-linejoin="round"/></svg>OpenCode</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="m7.5 10 3 2-3 2" stroke-linecap="round" stroke-linejoin="round"/></svg>Aider</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="m7.5 10 3 2-3 2" stroke-linecap="round" stroke-linejoin="round"/></svg>Any CLI</span>
+  </div>
+</section>
+
+<section class="sec" id="features">
+  <div class="sec-in">
+    <div class="center">
+      <h2>Built for running several agents at once</h2>
+      <p class="sub">YMUX knows when each agent is working, finished or waiting on you, and gives agents a command line to reach each other.</p>
+    </div>
+    <div class="cards">
+      <article class="fc">
+        <div class="fc-art">
+          <div class="mini mini-term"><span class="p">$</span> ymux ctl tests model sonnet
+<span class="p">  ⎿  Set model to Sonnet</span>
+<span class="p">$</span> ymux ctl tests effort high
+<span class="p">  ⎿  Set effort level to high</span>
+<span class="p">$</span> ymux ctl tests run "cargo test -q"
+<span class="p">  ⎿  test result: </span><span class="ok">ok</span><span class="p">. 31 passed</span></div>
+          <div class="chips" aria-hidden="true"><span>low</span><span>medium</span><span class="on">high</span><span>xhigh</span><span>max</span></div>
+        </div>
+        <div class="fc-txt"><h3>Agents steer agents</h3><p>Switch another session's model, effort or permission mode, or run a slash or shell command in it. Turning off permission prompts stays with you.</p></div>
+      </article>
+      <article class="fc">
+        <div class="fc-art">
+          <div class="mini mini-list">
+            <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 10 3 2-3 2" stroke-linecap="round"/></svg>lead<span class="s">Running</span></div>
+            <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 10 3 2-3 2" stroke-linecap="round"/></svg>tests<span class="s">Done</span></div>
+            <div class="row attn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 10 3 2-3 2" stroke-linecap="round"/></svg>migrations<span class="s">Needs you</span></div>
+          </div>
+          <div class="mini approve"><b>Allow Codex to run this command?</b><span>psql -c "ALTER TABLE users…"</span><div class="btns"><i class="yes">Yes, run it</i><i>No</i></div></div>
+        </div>
+        <div class="fc-txt"><h3>Knows who needs you</h3><p>Agent hooks report every turn. A pane waiting on a decision gets a red ring, a count in the sidebar and a desktop notification.</p></div>
+      </article>
+      <article class="fc">
+        <div class="fc-art">
+          <div class="bubbles">
+            <div class="mini bub"><div class="who"><span class="dotc"></span>lead<em>to tests</em></div>Cover refresh after expiry and the Windows path case.</div>
+            <div class="mini bub right"><div class="who"><span class="dotc" style="background:var(--t-green)"></span>tests<em>typed at prompt</em></div><span class="tag">[ymux message from p1 (lead), not the user]</span></div>
+          </div>
+        </div>
+        <div class="fc-txt"><h3>Agents message each other</h3><p>A busy agent gets messages at its next step through its hooks. An idle one gets them typed in, labelled as coming from a peer.</p></div>
+      </article>
+      <article class="fc wide">
+        <div class="fc-art">
+          <div class="fan">
+            <svg class="lines" viewBox="0 0 700 190" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M150 95 C 230 95, 230 30, 300 30"/><path d="M150 95 L 300 95"/><path d="M150 95 C 230 95, 230 160, 300 160"/>
+              <path d="M450 30 C 520 30, 520 95, 560 95"/><path d="M450 95 L 560 95"/><path d="M450 160 C 520 160, 520 95, 560 95"/>
+            </svg>
+            <div class="mini node" style="left:2%;top:76px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></svg>brief.md<em>shared prefix</em></div>
+            <div class="mini node" style="left:43%;top:12px"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg></span>security</div>
+            <div class="mini node" style="left:43%;top:76px"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg></span>performance</div>
+            <div class="mini node" style="left:43%;top:140px"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg></span>API design</div>
+            <div class="mini node" style="left:80%;top:76px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg>report<em>3 of 3</em></div>
+          </div>
+        </div>
+        <div class="fc-txt"><h3>Fan out research</h3><p>Split one question across several agents with <code>ymux fanout</code>. Every worker starts from the same brief, so they read one cached prefix instead of each paying for it.</p></div>
+      </article>
+      <article class="fc">
+        <div class="fc-art">
+          <div class="mini usage-mini">
+            <div class="top"><b>94%</b><span>of prompt tokens read from cache</span></div>
+            <div class="ubar"><span>lead</span><span class="t"><i style="width:96%"></i></span><span class="v">96%</span></div>
+            <div class="ubar"><span>tests</span><span class="t"><i style="width:91%"></i></span><span class="v">91%</span></div>
+            <div class="ubar"><span>migrations</span><span class="t"><i style="width:88%"></i></span><span class="v">88%</span></div>
+          </div>
+        </div>
+        <div class="fc-txt"><h3>Prompt cache, measured</h3><p>A local proxy reads each response's usage: cache reads, writes and API-equivalent cost per pane, with a warning when a cache breaks.</p></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="how">
+  <div class="sec-in duo">
+    <div>
+      <h2>From one prompt to a team that <span class="hl">reports back</span></h2>
+      <p class="sub">Every pane gets <code>ymux</code> on its path and a short system prompt that explains it.</p>
+      <ol class="steps">
+        <li><span class="n">1</span><b>You give the lead a task</b><p>Plain language, in any Claude Code or Codex pane.</p></li>
+        <li><span class="n">2</span><b>It starts helpers</b><p>With the model and effort each job needs.</p></li>
+        <li><span class="n">3</span><b>They report back</b><p>Messages arrive through hooks; the lead reads and follows up.</p></li>
+        <li><span class="n">4</span><b>You approve what matters</b><p>Anything that needs a person rings red until you answer.</p></li>
+      </ol>
+    </div>
+    <div class="team" role="img" aria-label="A lead Claude Code session with three helpers: tests is done, docs is working, migrations needs you">
+      <div class="team-in">
+        <div class="lead"><div class="tile"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M-1 -1L16 16L33 -1M16 16V33" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><b>lead</b><small>Claude Code · Opus</small></div><span class="pill">Reviewing</span></div>
+        <div class="tree">
+          <div class="helper"><b>tests<small>Claude Code · Sonnet, low</small></b><span class="pill">Done</span><div class="prog"><i style="width:100%"></i></div><p>31 tests pass · 4 added</p></div>
+          <div class="helper"><b>docs<small>Gemini CLI</small></b><span class="pill">Working</span><div class="prog"><i style="width:62%"></i></div><p>Updating docs/auth.md · 2 of 3 sections</p></div>
+          <div class="helper"><b>migrations<small>Codex</small></b><span class="pill attn">Needs you</span><div class="prog attn"><i style="width:80%"></i></div><p>Waiting on: drop users.legacy_id?</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="cache">
+  <div class="sec-in duo flip">
+    <div class="cs-card">
+      <small>Example session · 212 requests</small>
+      <div class="cs-big">$1.60</div>
+      <p class="cs-was">instead of <s>$6.70</s> without the cache</p>
+      <div class="cs-bar" role="img" aria-label="94% of input tokens read from cache"><i style="width:94%"></i></div>
+      <p class="cs-line"><b>94%</b> of input tokens read from cache</p>
+    </div>
+    <div>
+      <h2>Keep the cache warm across every pane</h2>
+      <p class="sub">Agents re-send the whole conversation every turn, and cached tokens cost a tenth of fresh ones. YMUX sits in front of the API and keeps track.</p>
+      <div class="mlist">
+        <div><b>Measured per pane</b><p>Cache reads, writes and cost from every response.</p></div>
+        <div><b>Warns when it breaks</b><p>A turn that writes far more than it reads gets flagged.</p></div>
+        <div><b>Moving breakpoints</b><p>One on the frozen prefix, one that follows the conversation.</p></div>
+        <div><b>Keep-alive</b><p>Idle panes are refreshed with <code>max_tokens: 0</code> before expiry.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="dl-frame" id="download">
+  <div class="light" aria-hidden="true"><div class="beams"><i></i><i></i><i></i><i></i><i></i></div></div>
+  <div class="dl-copy">
+    <h2>Give your agents<br>a <span class="mark">shared room.</span></h2>
+    <p class="sub">One file, no installer. YMUX opens in its own window using the Edge or Chrome already on your machine.</p>
+  </div>
+  <div class="oses">
+    <div class="os" data-os="Windows"><div class="os-top"><span class="os-ico"><img src="os-windows.png" width="56" height="56" alt=""></span></div><h3>Windows</h3><div class="file">ymux.exe · x64</div><p>Windows 10 and 11. Double-click to run, no installer.</p><a class="btn-line" href="https://github.com/AwaisSDev/Ymux/releases/latest/download/ymux.exe">Download for Windows</a></div>
+    <div class="os" data-os="macOS"><div class="os-top"><span class="os-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span></div><h3>macOS</h3><div class="file">ymux-macos · arm64</div><p>Apple silicon Macs. Make it executable once, then open it.</p><a class="btn-line" href="https://github.com/AwaisSDev/Ymux/releases/latest/download/ymux-macos">Download for macOS</a></div>
+    <div class="os" data-os="Linux"><div class="os-top"><span class="os-ico"><img src="os-linux.png" width="54" height="64" alt=""></span></div><h3>Linux</h3><div class="file">ymux-linux · x86_64</div><p>Make it executable and run it. Opens in Chrome or Chromium.</p><a class="btn-line" href="https://github.com/AwaisSDev/Ymux/releases/latest/download/ymux-linux">Download for Linux</a></div>
+  </div>
+  <div class="srcline"><div class="srcbox"><code id="src-cmd"><span>$ </span>cargo install --git https://github.com/AwaisSDev/Ymux</code><small>Rust 1.85+</small><button type="button" class="copy" id="copy-src">Copy</button></div></div>
+  <div class="obj stack" aria-hidden="true">
+    <div class="card c2"><div class="bar"><b></b>Codex · migrations</div><pre>› drop users.legacy_id
+<span class="d">• Ran</span> rg "legacy_id" -n
+<span class="g">• Proposed</span> 0042_drop_legacy_id.sql</pre></div>
+    <div class="card c3"><div class="bar"><b style="background:#e3ddd2"></b>Claude Code · tests</div><pre><span class="o">●</span> Bash(cargo test -q auth::)
+<span class="d">  ⎿</span>  test result: <span class="g">ok</span>. 31 passed</pre></div>
+  </div>
+  <div class="obj icon3d" aria-hidden="true"><div class="tile"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M-1 -1L16 16L33 -1M16 16V33" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+</section>
+
+<footer class="ft">
+  <div class="ft-in">
+    <div class="ft-brand">
+      <a class="brand" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="sq3"><path d="M32 16L31.99 21.37L31.95 23.09L31.88 24.32L31.78 25.32L31.65 26.16L31.50 26.90L31.32 27.55L31.11 28.13L30.86 28.65L30.59 29.12L30.27 29.54L29.93 29.93L29.54 30.27L29.12 30.59L28.65 30.86L28.13 31.11L27.55 31.32L26.90 31.50L26.16 31.65L25.32 31.78L24.32 31.88L23.09 31.95L21.37 31.99L16 32L10.63 31.99L8.91 31.95L7.68 31.88L6.68 31.78L5.84 31.65L5.10 31.50L4.45 31.32L3.87 31.11L3.35 30.86L2.88 30.59L2.46 30.27L2.07 29.93L1.73 29.54L1.41 29.12L1.14 28.65L0.89 28.13L0.68 27.55L0.50 26.90L0.35 26.16L0.22 25.32L0.12 24.32L0.05 23.09L0.01 21.37L0 16L0.01 10.63L0.05 8.91L0.12 7.68L0.22 6.68L0.35 5.84L0.50 5.10L0.68 4.45L0.89 3.87L1.14 3.35L1.41 2.88L1.73 2.46L2.07 2.07L2.46 1.73L2.88 1.41L3.35 1.14L3.87 0.89L4.45 0.68L5.10 0.50L5.84 0.35L6.68 0.22L7.68 0.12L8.91 0.05L10.63 0.01L16 0L21.37 0.01L23.09 0.05L24.32 0.12L25.32 0.22L26.16 0.35L26.90 0.50L27.55 0.68L28.13 0.89L28.65 1.14L29.12 1.41L29.54 1.73L29.93 2.07L30.27 2.46L30.59 2.88L30.86 3.35L31.11 3.87L31.32 4.45L31.50 5.10L31.65 5.84L31.78 6.68L31.88 7.68L31.95 8.91L31.99 10.63Z"/></clipPath></defs><g clip-path="url(#sq3)"><rect class="mk-bg" width="32" height="32"/><path class="mk-y" d="M-1 -1L16 16L33 -1M16 16V33"/></g></svg>YMUX</a>
+      <p>Many agents. One window.<br>A terminal multiplexer for Claude Code, Codex and any agent CLI.</p>
+      <a class="ft-gh" href="https://github.com/AwaisSDev/Ymux" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>Star on GitHub</a>
+    </div>
+    <nav class="ft-col" aria-label="Product"><b>Product</b><a href="#features">Features</a><a href="#how">How it works</a><a href="#cache">Prompt cache</a><a href="#download">Download</a></nav>
+    <nav class="ft-col" aria-label="Resources"><b>Resources</b><a href="https://github.com/AwaisSDev/Ymux#readme" target="_blank" rel="noopener">Documentation</a><a href="https://github.com/AwaisSDev/Ymux/releases" target="_blank" rel="noopener">Releases</a><a href="https://github.com/AwaisSDev/Ymux/tree/HEAD/skill/ymux" target="_blank" rel="noopener">Agent skill</a></nav>
+    <nav class="ft-col" aria-label="Project"><b>Project</b><a href="https://github.com/AwaisSDev/Ymux" target="_blank" rel="noopener">Source code</a><a href="https://github.com/AwaisSDev/Ymux/issues" target="_blank" rel="noopener">Report an issue</a><a href="https://github.com/AwaisSDev/Ymux/pulls" target="_blank" rel="noopener">Contribute</a></nav>
+  </div>
+  <div class="ft-bot"><span>© 2026 YMUX · Open source under the MIT license</span></div>
+  <div class="ft-word" aria-hidden="true">YMUX</div>
+</footer>
+
+<script>
+(() => {
+  const ua = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || "";
+  const os = /win/i.test(ua) ? "Windows" : /mac|iphone|ipad/i.test(ua) ? "macOS" : /linux|x11|cros/i.test(ua) ? "Linux" : null;
+  if (os) {
+    document.getElementById("dl-label").textContent = "Download for " + os;
+    document.getElementById("dl-main").href = "https://github.com/AwaisSDev/Ymux/releases/latest/download/" + { Windows: "ymux.exe", macOS: "ymux-macos", Linux: "ymux-linux" }[os];
+    const card = document.querySelector('.os[data-os="' + os + '"]');
+    if (card) { card.classList.add("mine"); card.querySelector(".btn-line").className = "btn-pill"; }
+  }
+  const cp = document.getElementById("copy-src");
+  cp.addEventListener("click", () => {
+    const flash = (t) => { cp.textContent = t; setTimeout(() => (cp.textContent = "Copy"), 1400); };
+    const select = () => { const r = document.createRange(); r.selectNodeContents(document.getElementById("src-cmd")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); flash("Selected"); };
+    try { navigator.clipboard.writeText("cargo install --git https://github.com/AwaisSDev/Ymux").then(() => flash("Copied"), select); } catch (e) { select(); }
+  });
+})();
+</script>
+</body>
+</html>
