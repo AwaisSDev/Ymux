@@ -19,5 +19,6 @@ pub mod pane;
 pub mod protocol;
 pub mod server;
 pub mod skill;
+pub mod telemetry;
 pub mod tui;
 pub mod web;

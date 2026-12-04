@@ -25,6 +25,8 @@ pub struct ServerOptions {
   pub hooks: bool,
   pub agent_prompt: bool,
   pub quiet_ms: u64,
+  /// Send anonymous usage pings (see telemetry.rs).
+  pub telemetry: bool,
 }
 
 pub const DEFAULT_UPSTREAM: &str = "https://api.anthropic.com";
@@ -104,6 +106,9 @@ pub fn start(opts: &ServerOptions) -> Result<Running> {
     })
   });
   runtime.spawn(ipc::serve(listener, handler));
+  if crate::telemetry::enabled(!opts.telemetry) {
+    crate::telemetry::spawn(&runtime, crate::hooks::data_dir());
+  }
   if let Some(l) = proxy {
     runtime.spawn(crate::cache::proxy::serve(l, book));
   }

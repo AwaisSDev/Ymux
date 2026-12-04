@@ -79,6 +79,9 @@ pub struct ServerArgs {
   /// Milliseconds without output after which a pane counts as idle.
   #[arg(long, global = true, default_value_t = 1500)]
   pub quiet_ms: u64,
+  /// Do not send anonymous usage pings (install id, version, OS). Also: YMUX_NO_TELEMETRY=1 or DO_NOT_TRACK=1.
+  #[arg(long, global = true)]
+  pub no_telemetry: bool,
 }
 
 #[derive(Subcommand, Debug)]
@@ -350,6 +353,7 @@ impl ServerArgs {
       },
       hooks: !self.no_hooks,
       agent_prompt: !self.no_agent_prompt,
+      telemetry: !self.no_telemetry,
       quiet_ms: self.quiet_ms,
     })
   }

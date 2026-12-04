@@ -200,6 +200,17 @@ cargo test
 - Mouse events are not forwarded to programs in panes. The wheel scrolls ymux's scrollback, or sends arrow keys to full-screen programs.
 - Not tested on a real Windows machine yet. It cross-compiles cleanly, and the Windows smoke test runs in CI.
 
+## Telemetry
+
+Release builds send one small anonymous ping to `https://ymux.site/api/ping` when the app starts, and then every 30 minutes while it runs, so the project can count installs and active users. Each ping holds exactly:
+
+- a random install id, made on first run and kept in the data dir (`install-id`)
+- the YMUX version, the OS (`windows`, `macos`, `linux`) and the CPU architecture
+
+Nothing else: no file paths, commands, prompts, terminal content, usernames or API keys. The site keeps only counts, not IP addresses.
+
+Turn it off with `--no-telemetry`, or set `YMUX_NO_TELEMETRY=1` or `DO_NOT_TRACK=1`. Debug builds and CI never send it. The code is in [`src/telemetry.rs`](src/telemetry.rs).
+
 ## License
 
 [MIT](LICENSE). Bundled third-party files keep their own licenses: ConPTY and OpenConsole in `vendor/conpty` (MIT, Microsoft), xterm.js in `web/vendor` (MIT), and the Inter and Geist Mono fonts in `web/vendor/fonts` (SIL Open Font License).
