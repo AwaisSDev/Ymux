@@ -1,7 +1,20 @@
 // Tiny client for Upstash Redis over its REST API (what Vercel's
 // "Upstash for Redis" integration provides). No dependencies.
-const BASE = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "").replace(/\/$/, "");
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
+// Finds the database whatever prefix it was connected with (KV_, STORAGE_, ...):
+// any <prefix>REST_API_URL with a matching <prefix>REST_API_TOKEN (read-write,
+// not the read-only one), or Upstash's own UPSTASH_REDIS_REST_URL/_TOKEN.
+function findStore(env) {
+  const pairs = [["KV_REST_API_URL", "KV_REST_API_TOKEN"], ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"]];
+  for (const k of Object.keys(env).sort()) {
+    const m = k.match(/^(.*)(REST_API_URL|REDIS_REST_URL)$/);
+    if (m) pairs.push([k, m[1] + (m[2] === "REST_API_URL" ? "REST_API_TOKEN" : "REDIS_REST_TOKEN")]);
+  }
+  for (const [u, t] of pairs) if (env[u] && env[t]) return { url: env[u], token: env[t] };
+  return { url: "", token: "" };
+}
+const found = findStore(process.env);
+const BASE = found.url.replace(/\/$/, "");
+const TOKEN = found.token;
 
 const ready = () => Boolean(BASE && TOKEN);
 
@@ -21,4 +34,4 @@ const day = (d = new Date()) => d.toISOString().slice(0, 10);
 const daysBack = (n) => Array.from({ length: n }, (_, i) => day(new Date(Date.now() - (n - 1 - i) * 86400000)));
 const KEEP = 86400 * 400; // per-day keys live a little over a year
 
-module.exports = { ready, pipe, day, daysBack, KEEP };
+module.exports = { ready, pipe, day, daysBack, KEEP, findStore };
