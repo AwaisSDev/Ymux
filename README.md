@@ -19,12 +19,12 @@ On GitHub Pages: Settings → Pages → deploy from branch `website`, folder `/`
 
 - `api/ping.js`: the YMUX app posts an anonymous ping here on start and every 30 minutes (random install id, version, OS).
 - `api/dl.js`: the download buttons go through here, so each click is counted before the redirect to GitHub.
-- `api/stats.js`: the numbers behind `/admin`, only with the admin password.
+- `api/stats.js`: the numbers behind `/admin`, only with the admin password (env var `pass`).
 - `admin.html`: the dashboard at `/admin`.
 
 Setup in Vercel:
 1. Storage → Create → **Upstash for Redis** (free) → connect it to this project. It adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
-2. Settings → Environment Variables → add **`PASS`** (the admin password).
+2. Settings → Environment Variables → add **`pass`** (the admin password; `PASS` also works).
 3. Optional: `GITHUB_TOKEN` (any read-only token) for higher GitHub API limits.
 4. Redeploy.
 

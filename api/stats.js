@@ -1,4 +1,4 @@
-// GET /api/stats with "Authorization: Bearer <PASS>": everything /admin shows.
+// GET /api/stats with "Authorization: Bearer <pass>" (env var `pass`, or `PASS`): everything /admin shows.
 const crypto = require("crypto");
 const { ready, pipe, day, daysBack } = require("./_lib/store");
 const OSES = ["windows", "macos", "linux"];
@@ -23,8 +23,8 @@ async function github() {
 module.exports = async (req, res) => {
   res.setHeader("cache-control", "no-store");
   res.setHeader("x-robots-tag", "noindex");
-  const pass = process.env.PASS;
-  if (!pass) return res.status(503).json({ error: "Set the PASS environment variable in Vercel, then redeploy." });
+  const pass = process.env.pass || process.env.PASS;
+  if (!pass) return res.status(503).json({ error: "Set the pass environment variable in Vercel, then redeploy." });
   const ipKey = "fail:" + crypto.createHash("sha256").update(String(req.headers["x-forwarded-for"] || "").split(",")[0]).digest("hex").slice(0, 16);
   const given = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (ready()) {
