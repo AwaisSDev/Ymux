@@ -162,7 +162,10 @@ td small { color: var(--ink-3); }
     $("#login").hidden = true; $("#dash").hidden = false;
     $("#updated").textContent = "Updated " + new Date(j.generated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const notes = [];
-    if (!j.store) notes.push("<b>Storage isn't connected yet.</b> In Vercel, open Storage, create an Upstash for Redis database and connect it to this project, then redeploy. Until then only GitHub numbers show.");
+    const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+    if (!j.store && j.storeError) notes.push("<b>Storage is set up but didn't answer:</b> " + esc(j.storeError) + (j.storeFrom ? " (using " + esc(j.storeFrom) + ")" : ""));
+    else if (!j.store) notes.push("<b>Storage isn't connected yet.</b> Connect an Upstash for Redis database to this project in Vercel, then redeploy. " +
+      (j.storeHints && j.storeHints.length ? "Database settings this deployment can see: " + j.storeHints.map((h) => "<code>" + esc(h) + "</code>").join(", ") + "." : "This deployment can't see any database settings yet, so it most likely needs a redeploy."));
     if (j.githubError) notes.push("<b>Couldn't reach GitHub:</b> " + j.githubError.replace(/</g, "&lt;"));
     $("#notices").innerHTML = notes.map((n) => '<div class="notice">' + n + "</div>").join("");
 

@@ -1,6 +1,6 @@
 // GET /api/stats with "Authorization: Bearer <pass>" (env var `pass`, or `PASS`): everything /admin shows.
 const crypto = require("crypto");
-const { ready, pipe, day, daysBack } = require("./_lib/store");
+const { ready, pipe, day, daysBack, storeHints, storeFrom } = require("./_lib/store");
 const OSES = ["windows", "macos", "linux"];
 const REPO = "AwaisSDev/Ymux";
 
@@ -43,8 +43,9 @@ module.exports = async (req, res) => {
     if (!gh) { gh = await github(); if (ready()) await pipe([["SET", "cache:github", JSON.stringify(gh), "EX", 600]]); }
   } catch (e) { ghError = String(e.message || e); }
 
-  const out = { store: ready(), github: gh, githubError: ghError, generated: new Date().toISOString() };
-  if (!ready()) return res.status(200).json(out);
+  const out = { store: ready(), storeFrom: storeFrom(), github: gh, githubError: ghError, generated: new Date().toISOString() };
+  if (!ready()) { out.storeHints = storeHints(); return res.status(200).json(out); }
+  try { await pipe([["PING"]]); } catch (e) { out.store = false; out.storeError = String(e.message || e); return res.status(200).json(out); }
 
   const days = daysBack(30), today = day(), month = today.slice(0, 7);
   const prev = new Date(); prev.setUTCDate(1); prev.setUTCMonth(prev.getUTCMonth() - 1);
