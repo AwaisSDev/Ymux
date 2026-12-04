@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>YMUX Admin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3CclipPath id='c'%3E%3Cpath d='M32 16L31.99 21.37L31.95 23.09L31.88 24.32L31.78 25.32L31.65 26.16L31.50 26.90L31.32 27.55L31.11 28.13L30.86 28.65L30.59 29.12L30.27 29.54L29.93 29.93L29.54 30.27L29.12 30.59L28.65 30.86L28.13 31.11L27.55 31.32L26.90 31.50L26.16 31.65L25.32 31.78L24.32 31.88L23.09 31.95L21.37 31.99L16 32L10.63 31.99L8.91 31.95L7.68 31.88L6.68 31.78L5.84 31.65L5.10 31.50L4.45 31.32L3.87 31.11L3.35 30.86L2.88 30.59L2.46 30.27L2.07 29.93L1.73 29.54L1.41 29.12L1.14 28.65L0.89 28.13L0.68 27.55L0.50 26.90L0.35 26.16L0.22 25.32L0.12 24.32L0.05 23.09L0.01 21.37L0 16L0.01 10.63L0.05 8.91L0.12 7.68L0.22 6.68L0.35 5.84L0.50 5.10L0.68 4.45L0.89 3.87L1.14 3.35L1.41 2.88L1.73 2.46L2.07 2.07L2.46 1.73L2.88 1.41L3.35 1.14L3.87 0.89L4.45 0.68L5.10 0.50L5.84 0.35L6.68 0.22L7.68 0.12L8.91 0.05L10.63 0.01L16 0L21.37 0.01L23.09 0.05L24.32 0.12L25.32 0.22L26.16 0.35L26.90 0.50L27.55 0.68L28.13 0.89L28.65 1.14L29.12 1.41L29.54 1.73L29.93 2.07L30.27 2.46L30.59 2.88L30.86 3.35L31.11 3.87L31.32 4.45L31.50 5.10L31.65 5.84L31.78 6.68L31.88 7.68L31.95 8.91L31.99 10.63Z'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='32' height='32' fill='%23191919'/%3E%3Cpath d='M-1 -1L16 16L33 -1M16 16V33' stroke='%23ffffff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root { --page: #f1f0ec; --card: #ffffff; --panel: #f6f5f2; --ink: #232220; --ink-2: #6b6a66; --ink-3: #9a9893; --rule: rgba(35,34,32,.1); --ring: rgba(0,0,0,.06); --bar: #2f2e2b; --bar-hi: #000000; --attn: #d44c47; --warn-bg: #fff6e0; --warn-ink: #7a5a12; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --page: #0d0d0c; --card: #1a1a19; --panel: #212120; --ink: #ededeb; --ink-2: #a3a29e; --ink-3: #6d6c68; --rule: rgba(255,255,255,.09); --ring: rgba(255,255,255,.07); --bar: #d9d8d3; --bar-hi: #ffffff; --attn: #e5655b; --warn-bg: #2b2414; --warn-ink: #e9c46a; color-scheme: dark; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ink); font: 14px/1.5 "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; }
+.mk-bg { fill: var(--ink); } .mk-y { fill: none; stroke: var(--card); stroke-width: 2.6; stroke-linecap: round; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 650; letter-spacing: .08em; font-size: 14px; }
+.brand svg { width: 24px; height: 24px; }
+.brand small { letter-spacing: 0; font-weight: 500; color: var(--ink-3); font-size: 13px; }
+.sq { border-radius: 20px; corner-shape: squircle; }
+
+/* Sign in */
+.login { min-height: 100svh; display: grid; place-items: center; padding: 24px 16px; }
+.login form { width: min(100%, 360px); background: var(--card); padding: 28px; box-shadow: 0 30px 60px -36px rgba(0,0,0,.35), 0 0 0 1px var(--ring); }
+.login h1 { font-size: 20px; letter-spacing: -0.02em; margin: 20px 0 4px; }
+.login p { margin: 0 0 18px; color: var(--ink-2); }
+.login label { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+.login input { width: 100%; height: 42px; padding: 0 14px; border-radius: 12px; corner-shape: squircle; border: 0; background: var(--panel); box-shadow: inset 0 0 0 1px var(--rule); outline: none; }
+.login input:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.primary { width: 100%; margin-top: 14px; height: 42px; border: 0; border-radius: 999px; background: var(--ink); color: var(--card); font-weight: 500; cursor: pointer; }
+.primary:disabled { opacity: .6; cursor: default; }
+.err { color: var(--attn); font-size: 13px; margin-top: 10px; min-height: 1.5em; }
+
+/* Dashboard */
+.wrap { max-width: 1180px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.top .grow { flex: 1; }
+.top .meta { color: var(--ink-3); font-size: 13px; }
+.ghost { height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--ring); cursor: pointer; font-size: 13px; font-weight: 500; }
+.ghost:hover { background: var(--panel); }
+.notice { margin-top: 16px; padding: 12px 16px; border-radius: 14px; corner-shape: squircle; background: var(--warn-bg); color: var(--warn-ink); font-size: 13.5px; }
+.notice b { font-weight: 600; }
+h2 { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 32px 0 10px; letter-spacing: .01em; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.tile { background: var(--card); padding: 16px 18px; box-shadow: 0 0 0 1px var(--ring); min-width: 0; }
+.tile .k { font-size: 12.5px; color: var(--ink-2); }
+.tile .v { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.tile .s { font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+.tile .live { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); margin-right: 6px; vertical-align: middle; }
+.charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.chart { background: var(--card); padding: 16px 18px 12px; box-shadow: 0 0 0 1px var(--ring); min-width: 0; position: relative; }
+.chart .h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.chart .h b { font-weight: 600; font-size: 14px; }
+.chart .h span { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart svg { display: block; width: 100%; height: 150px; margin-top: 10px; overflow: visible; }
+.chart .ax { fill: var(--ink-3); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.chart .grid { stroke: var(--rule); stroke-width: 1; }
+.chart .base { stroke: var(--ink-3); stroke-width: 1; opacity: .6; }
+.chart .bar { fill: var(--bar); opacity: .85; }
+.chart .col:hover .bar, .chart .col:focus .bar { opacity: 1; fill: var(--bar-hi); }
+.chart .col { cursor: default; outline: none; }
+.chart .hit { fill: transparent; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--card); font-size: 12px; padding: 5px 9px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -100%); margin-top: -8px; font-variant-numeric: tabular-nums; }
+.tables { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tbl { background: var(--card); padding: 14px 18px; box-shadow: 0 0 0 1px var(--ring); min-width: 0; overflow-x: auto; }
+.tbl b { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 500; font-size: 11.5px; color: var(--ink-3); padding: 6px 0; }
+td { padding: 7px 0; border-top: 1px solid var(--rule); font-size: 13.5px; }
+th:not(:first-child), td:not(:first-child) { text-align: right; padding-left: 12px; }
+td small { color: var(--ink-3); }
+.links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.links a { color: inherit; text-decoration: none; background: var(--card); box-shadow: 0 0 0 1px var(--ring); padding: 12px 16px; border-radius: 14px; corner-shape: squircle; font-size: 13.5px; }
+.links a span { color: var(--ink-3); }
+.links a:hover { background: var(--panel); }
+@media (max-width: 900px) { .charts, .tables { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+
+<section class="login" id="login">
+  <form id="login-form" class="sq" autocomplete="on">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="sqa"><path d="M32 16L31.99 21.37L31.95 23.09L31.88 24.32L31.78 25.32L31.65 26.16L31.50 26.90L31.32 27.55L31.11 28.13L30.86 28.65L30.59 29.12L30.27 29.54L29.93 29.93L29.54 30.27L29.12 30.59L28.65 30.86L28.13 31.11L27.55 31.32L26.90 31.50L26.16 31.65L25.32 31.78L24.32 31.88L23.09 31.95L21.37 31.99L16 32L10.63 31.99L8.91 31.95L7.68 31.88L6.68 31.78L5.84 31.65L5.10 31.50L4.45 31.32L3.87 31.11L3.35 30.86L2.88 30.59L2.46 30.27L2.07 29.93L1.73 29.54L1.41 29.12L1.14 28.65L0.89 28.13L0.68 27.55L0.50 26.90L0.35 26.16L0.22 25.32L0.12 24.32L0.05 23.09L0.01 21.37L0 16L0.01 10.63L0.05 8.91L0.12 7.68L0.22 6.68L0.35 5.84L0.50 5.10L0.68 4.45L0.89 3.87L1.14 3.35L1.41 2.88L1.73 2.46L2.07 2.07L2.46 1.73L2.88 1.41L3.35 1.14L3.87 0.89L4.45 0.68L5.10 0.50L5.84 0.35L6.68 0.22L7.68 0.12L8.91 0.05L10.63 0.01L16 0L21.37 0.01L23.09 0.05L24.32 0.12L25.32 0.22L26.16 0.35L26.90 0.50L27.55 0.68L28.13 0.89L28.65 1.14L29.12 1.41L29.54 1.73L29.93 2.07L30.27 2.46L30.59 2.88L30.86 3.35L31.11 3.87L31.32 4.45L31.50 5.10L31.65 5.84L31.78 6.68L31.88 7.68L31.95 8.91L31.99 10.63Z"/></clipPath></defs><g clip-path="url(#sqa)"><rect class="mk-bg" width="32" height="32"/><path class="mk-y" d="M-1 -1L16 16L33 -1M16 16V33"/></g></svg> YMUX <small>Admin</small></div>
+    <h1>Sign in</h1>
+    <p>Enter the admin password.</p>
+    <label for="pass">Password</label>
+    <input id="pass" name="password" type="password" autocomplete="current-password" required>
+    <button class="primary" id="go" type="submit">Sign in</button>
+    <div class="err" id="login-err" role="alert"></div>
+  </form>
+</section>
+
+<main class="wrap" id="dash" hidden>
+  <div class="top">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="sqa"><path d="M32 16L31.99 21.37L31.95 23.09L31.88 24.32L31.78 25.32L31.65 26.16L31.50 26.90L31.32 27.55L31.11 28.13L30.86 28.65L30.59 29.12L30.27 29.54L29.93 29.93L29.54 30.27L29.12 30.59L28.65 30.86L28.13 31.11L27.55 31.32L26.90 31.50L26.16 31.65L25.32 31.78L24.32 31.88L23.09 31.95L21.37 31.99L16 32L10.63 31.99L8.91 31.95L7.68 31.88L6.68 31.78L5.84 31.65L5.10 31.50L4.45 31.32L3.87 31.11L3.35 30.86L2.88 30.59L2.46 30.27L2.07 29.93L1.73 29.54L1.41 29.12L1.14 28.65L0.89 28.13L0.68 27.55L0.50 26.90L0.35 26.16L0.22 25.32L0.12 24.32L0.05 23.09L0.01 21.37L0 16L0.01 10.63L0.05 8.91L0.12 7.68L0.22 6.68L0.35 5.84L0.50 5.10L0.68 4.45L0.89 3.87L1.14 3.35L1.41 2.88L1.73 2.46L2.07 2.07L2.46 1.73L2.88 1.41L3.35 1.14L3.87 0.89L4.45 0.68L5.10 0.50L5.84 0.35L6.68 0.22L7.68 0.12L8.91 0.05L10.63 0.01L16 0L21.37 0.01L23.09 0.05L24.32 0.12L25.32 0.22L26.16 0.35L26.90 0.50L27.55 0.68L28.13 0.89L28.65 1.14L29.12 1.41L29.54 1.73L29.93 2.07L30.27 2.46L30.59 2.88L30.86 3.35L31.11 3.87L31.32 4.45L31.50 5.10L31.65 5.84L31.78 6.68L31.88 7.68L31.95 8.91L31.99 10.63Z"/></clipPath></defs><g clip-path="url(#sqa)"><rect class="mk-bg" width="32" height="32"/><path class="mk-y" d="M-1 -1L16 16L33 -1M16 16V33"/></g></svg> YMUX <small>Admin</small></div>
+    <span class="grow"></span>
+    <span class="meta" id="updated"></span>
+    <button class="ghost" id="refresh" type="button">Refresh</button>
+    <button class="ghost" id="logout" type="button">Sign out</button>
+  </div>
+  <div id="notices"></div>
+
+  <h2>People using YMUX</h2>
+  <div class="tiles">
+    <div class="tile sq"><div class="k"><span class="live"></span>Active now</div><div class="v" id="t-now">–</div><div class="s">App open in the last 45 minutes</div></div>
+    <div class="tile sq"><div class="k">Today</div><div class="v" id="t-today">–</div><div class="s">Different installs used today (UTC)</div></div>
+    <div class="tile sq"><div class="k">Last 7 days</div><div class="v" id="t-week">–</div><div class="s">Weekly active installs</div></div>
+    <div class="tile sq"><div class="k">This month</div><div class="v" id="t-month">–</div><div class="s" id="t-month-s">Monthly active installs</div></div>
+    <div class="tile sq"><div class="k">All-time installs</div><div class="v" id="t-installs">–</div><div class="s">Installs that have opened the app</div></div>
+  </div>
+
+  <h2>Downloads</h2>
+  <div class="tiles">
+    <div class="tile sq"><div class="k">Total downloads</div><div class="v" id="t-gh">–</div><div class="s">All release files, from GitHub</div></div>
+    <div class="tile sq"><div class="k">From the website</div><div class="v" id="t-site">–</div><div class="s">Download buttons clicked on ymux.site</div></div>
+    <div class="tile sq"><div class="k">GitHub stars</div><div class="v" id="t-stars">–</div><div class="s" id="t-forks"></div></div>
+  </div>
+
+  <h2>Last 30 days</h2>
+  <div class="charts">
+    <div class="chart sq" id="c-active"><div class="h"><b>Daily active installs</b><span></span></div></div>
+    <div class="chart sq" id="c-dl"><div class="h"><b>Website downloads per day</b><span></span></div></div>
+    <div class="chart sq" id="c-new"><div class="h"><b>New installs per day</b><span></span></div></div>
+  </div>
+
+  <h2>Breakdown</h2>
+  <div class="tables">
+    <div class="tbl sq"><b>Release files</b><table id="tb-files"></table></div>
+    <div class="tbl sq"><b>By operating system</b><table id="tb-os"></table></div>
+    <div class="tbl sq"><b>App versions</b><table id="tb-ver"></table></div>
+  </div>
+
+  <h2>Website visitors</h2>
+  <div class="links">
+    <a href="https://vercel.com/dashboard" target="_blank" rel="noopener">Vercel Analytics <span>visitors, page views, countries, referrers →</span></a>
+    <a href="https://github.com/AwaisSDev/Ymux/graphs/traffic" target="_blank" rel="noopener">GitHub traffic <span>repo views and clones →</span></a>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const fmt = (x) => (x == null ? "–" : Number(x).toLocaleString());
+  const KEY = "ymux-admin";
+  let last = null;
+  let pass = "";
+  try { pass = sessionStorage.getItem(KEY) || ""; } catch (e) {}
+
+  async function load(showErrIn) {
+    const r = await fetch("/api/stats", { headers: { authorization: "Bearer " + pass }, cache: "no-store" });
+    let j = {};
+    try { j = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(j.error || "The server answered " + r.status + ".");
+    return j;
+  }
+
+  function show(j) {
+    $("#login").hidden = true; $("#dash").hidden = false;
+    $("#updated").textContent = "Updated " + new Date(j.generated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const notes = [];
+    if (!j.store) notes.push("<b>Storage isn't connected yet.</b> In Vercel, open Storage, create an Upstash for Redis database and connect it to this project, then redeploy. Until then only GitHub numbers show.");
+    if (j.githubError) notes.push("<b>Couldn't reach GitHub:</b> " + j.githubError.replace(/</g, "&lt;"));
+    $("#notices").innerHTML = notes.map((n) => '<div class="notice">' + n + "</div>").join("");
+
+    $("#t-now").textContent = fmt(j.activeNow);
+    $("#t-today").textContent = fmt(j.today);
+    $("#t-week").textContent = fmt(j.weekly);
+    $("#t-month").textContent = fmt(j.monthly);
+    $("#t-month-s").textContent = j.lastMonth != null ? "Last month: " + fmt(j.lastMonth) : "Monthly active installs";
+    $("#t-installs").textContent = fmt(j.installs);
+    $("#t-site").textContent = fmt(j.siteDownloads);
+
+    const gh = j.github;
+    const rels = gh ? gh.releases.filter((r) => !r.nightly) : [];
+    const total = rels.reduce((s, r) => s + r.assets.reduce((a, x) => a + x.downloads, 0), 0);
+    $("#t-gh").textContent = gh ? fmt(total) : "–";
+    $("#t-stars").textContent = gh ? fmt(gh.stars) : "–";
+    $("#t-forks").textContent = gh ? fmt(gh.forks) + " forks" : "";
+
+    const files = {};
+    rels.forEach((r) => r.assets.forEach((a) => (files[a.name] = (files[a.name] || 0) + a.downloads)));
+    const nightly = gh ? gh.releases.find((r) => r.nightly) : null;
+    $("#tb-files").innerHTML = "<tr><th>File</th><th>Downloads</th></tr>" +
+      Object.entries(files).sort((a, b) => b[1] - a[1]).map(([k, v]) => "<tr><td>" + k + "</td><td>" + fmt(v) + "</td></tr>").join("") +
+      (nightly ? "<tr><td>nightly <small>(all files)</small></td><td>" + fmt(nightly.assets.reduce((a, x) => a + x.downloads, 0)) + "</td></tr>" : "") +
+      (rels.length ? "" : "<tr><td colspan=2><small>No releases found</small></td></tr>");
+
+    const names = { windows: "Windows", macos: "macOS", linux: "Linux" };
+    $("#tb-os").innerHTML = "<tr><th></th><th>Installs</th><th>Today</th><th>Site downloads</th></tr>" +
+      Object.keys(names).map((o) => "<tr><td>" + names[o] + "</td><td>" + fmt(j.installsByOs && j.installsByOs[o]) + "</td><td>" + fmt(j.todayByOs && j.todayByOs[o]) + "</td><td>" + fmt(j.siteDownloadsByOs && j.siteDownloadsByOs[o]) + "</td></tr>").join("");
+
+    $("#tb-ver").innerHTML = "<tr><th>Version</th><th>Installs</th></tr>" +
+      ((j.versions && j.versions.length) ? j.versions.map((v) => "<tr><td>" + v.version + "</td><td>" + fmt(v.installs) + "</td></tr>").join("") : "<tr><td colspan=2><small>No app pings yet</small></td></tr>");
+
+    const days = j.days || [];
+    last = j;
+    bars("#c-active", days, "active", "active");
+    bars("#c-dl", days, "downloads", "downloads");
+    bars("#c-new", days, "newInstalls", "new installs");
+  }
+
+  // One series, one hue: bars from a zero baseline, rounded tops, a tooltip per bar.
+  function bars(sel, days, key, unit) {
+    const box = $(sel);
+    box.querySelectorAll("svg, .tip").forEach((n) => n.remove());
+    const vals = days.map((d) => d[key] || 0);
+    box.querySelector(".h span").textContent = days.length ? fmt(vals.reduce((a, b) => a + b, 0)) + " total" : "";
+    const W = Math.max(240, Math.round(box.clientWidth - 36)), H = 150, L = 28, B = 18, T = 6;
+    const max = Math.max(1, ...vals);
+    const top = max <= 4 ? 4 : Math.ceil(max / 4) * 4;
+    const n = Math.max(1, vals.length), slot = (W - L) / n, bw = Math.max(2, slot - 2);
+    const y = (v) => H - B - (v / top) * (H - B - T);
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", box.querySelector(".h b").textContent + ", last 30 days");
+    let s = "";
+    [0, top / 2, top].forEach((t) => { s += '<line class="' + (t ? "grid" : "base") + '" x1="' + L + '" x2="' + W + '" y1="' + y(t) + '" y2="' + y(t) + '"/><text class="ax" x="' + (L - 6) + '" y="' + (y(t) + 3.5) + '" text-anchor="end">' + fmt(t) + "</text>"; });
+    vals.forEach((v, i) => {
+      const x = L + i * slot + 1, h = H - B - y(v), r = Math.min(4, bw / 2, h);
+      const yy = y(v);
+      const path = h > 0 ? "M" + x + " " + (H - B) + "V" + (yy + r) + "Q" + x + " " + yy + " " + (x + r) + " " + yy + "H" + (x + bw - r) + "Q" + (x + bw) + " " + yy + " " + (x + bw) + " " + (yy + r) + "V" + (H - B) + "Z" : "";
+      s += '<g class="col" tabindex="0" data-i="' + i + '"><rect class="hit" x="' + (L + i * slot) + '" y="' + T + '" width="' + slot + '" height="' + (H - B - T) + '"/>' + (path ? '<path class="bar" d="' + path + '"/>' : "") + "</g>";
+    });
+    const lab = (i) => new Date(days[i].day + "T00:00:00Z").toLocaleDateString([], { month: "short", day: "numeric", timeZone: "UTC" });
+    if (days.length) {
+      s += '<text class="ax" x="' + (L + 1) + '" y="' + (H - 4) + '">' + lab(0) + "</text>";
+      s += '<text class="ax" x="' + W + '" y="' + (H - 4) + '" text-anchor="end">' + lab(days.length - 1) + "</text>";
+    }
+    svg.innerHTML = s;
+    box.appendChild(svg);
+    const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; box.appendChild(tip);
+    const showTip = (g) => {
+      const i = +g.dataset.i, rb = box.getBoundingClientRect(), gb = g.querySelector(".hit").getBoundingClientRect();
+      tip.textContent = lab(i) + " · " + fmt(vals[i]) + " " + unit;
+      tip.style.left = (gb.left - rb.left + gb.width / 2) + "px";
+      tip.style.top = (svg.getBoundingClientRect().top - rb.top + (y(vals[i]) / H) * svg.getBoundingClientRect().height) + "px";
+      tip.hidden = false;
+    };
+    svg.querySelectorAll(".col").forEach((g) => { g.addEventListener("mouseenter", () => showTip(g)); g.addEventListener("focus", () => showTip(g)); g.addEventListener("mouseleave", () => (tip.hidden = true)); g.addEventListener("blur", () => (tip.hidden = true)); });
+  }
+
+  async function refresh() {
+    try { show(await load()); }
+    catch (e) {
+      if (/password|Wrong/i.test(e.message)) { signOut(); $("#login-err").textContent = e.message; }
+      else $("#notices").innerHTML = '<div class="notice"><b>Couldn\'t load stats:</b> ' + e.message.replace(/</g, "&lt;") + "</div>";
+    }
+  }
+  function signOut() { pass = ""; try { sessionStorage.removeItem(KEY); } catch (e) {} $("#dash").hidden = true; $("#login").hidden = false; $("#pass").value = ""; }
+
+  $("#login-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    pass = $("#pass").value; $("#go").disabled = true; $("#login-err").textContent = "";
+    try { const j = await load(); try { sessionStorage.setItem(KEY, pass); } catch (e) {} show(j); }
+    catch (e) { $("#login-err").textContent = e.message; pass = ""; }
+    finally { $("#go").disabled = false; }
+  });
+  $("#refresh").addEventListener("click", refresh);
+  $("#logout").addEventListener("click", signOut);
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (last && !$("#dash").hidden) show(last); }, 150); });
+  setInterval(() => { if (!$("#dash").hidden) refresh(); }, 60000);
+  if (pass) refresh();
+})();
+</script>
+</body>
+</html>

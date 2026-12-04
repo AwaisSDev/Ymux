@@ -14,3 +14,18 @@ so they always serve the newest release without editing this page.
 Any static host works. On Vercel: import the repo, pick the `website` branch,
 framework preset "Other", no build command, output directory `.`.
 On GitHub Pages: Settings → Pages → deploy from branch `website`, folder `/`.
+
+## Stats and /admin
+
+- `api/ping.js`: the YMUX app posts an anonymous ping here on start and every 30 minutes (random install id, version, OS).
+- `api/dl.js`: the download buttons go through here, so each click is counted before the redirect to GitHub.
+- `api/stats.js`: the numbers behind `/admin`, only with the admin password.
+- `admin.html`: the dashboard at `/admin`.
+
+Setup in Vercel:
+1. Storage → Create → **Upstash for Redis** (free) → connect it to this project. It adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
+2. Settings → Environment Variables → add **`PASS`** (the admin password).
+3. Optional: `GITHUB_TOKEN` (any read-only token) for higher GitHub API limits.
+4. Redeploy.
+
+Website visitors and page views come from Vercel Web Analytics (Analytics tab in Vercel).
