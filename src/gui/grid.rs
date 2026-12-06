@@ -111,6 +111,10 @@ pub struct Snapshot {
   /// The program asked for mouse reports.
   pub mouse: bool,
   pub mouse_sgr: bool,
+  /// It wants releases too (VT200 mode and up).
+  pub mouse_release: bool,
+  /// It wants motion while a button is held (button- or any-motion mode).
+  pub mouse_motion: bool,
 }
 
 /// The cursor the web UI used when a program asks for none: a blinking bar.
@@ -199,7 +203,9 @@ pub fn snapshot(screen: &mut vt100::Screen, offset: usize, pal: &TermPalette) ->
     CursorDraw { row: cr, col: cc, shape, blink, wide }
   });
   let scrollback_len = if screen.alternate_screen() { 0 } else { screen.scrollback_len() };
-  let mouse = screen.mouse_protocol_mode() != vt100::MouseProtocolMode::None;
+  use vt100::MouseProtocolMode as M;
+  let mode = screen.mouse_protocol_mode();
+  let mouse = mode != M::None;
   let mouse_sgr = screen.mouse_protocol_encoding() == vt100::MouseProtocolEncoding::Sgr;
   let snap = Snapshot {
     rows,
@@ -213,6 +219,8 @@ pub fn snapshot(screen: &mut vt100::Screen, offset: usize, pal: &TermPalette) ->
     bracketed_paste: screen.bracketed_paste(),
     mouse,
     mouse_sgr,
+    mouse_release: matches!(mode, M::PressRelease | M::ButtonMotion | M::AnyMotion),
+    mouse_motion: matches!(mode, M::ButtonMotion | M::AnyMotion),
   };
   screen.set_scrollback(saved);
   snap

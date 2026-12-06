@@ -250,6 +250,38 @@ pub fn mouse_wheel(up: bool, row: u16, col: u16, sgr: bool) -> Vec<u8> {
   }
 }
 
+/// What a primary-button report says.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum MouseAct {
+  Press,
+  Release,
+  /// Moved to another cell with the button held.
+  Motion,
+}
+
+/// A primary-button report at a cell (0-based) for a program that asked
+/// for mouse reports, with Alt and Ctrl as xterm adds them. SGR when the
+/// program asked for it, else X10 (where a release names no button).
+pub fn mouse_button(act: MouseAct, row: u16, col: u16, sgr: bool, mods: Mods) -> Vec<u8> {
+  let mut b: u8 = match act {
+    MouseAct::Press => 0,
+    MouseAct::Release => if sgr { 0 } else { 3 },
+    MouseAct::Motion => 32,
+  };
+  if mods.alt {
+    b += 8;
+  }
+  if mods.ctrl {
+    b += 16;
+  }
+  if sgr {
+    let end = if act == MouseAct::Release { 'm' } else { 'M' };
+    format!("\x1b[<{b};{};{}{end}", col + 1, row + 1).into_bytes()
+  } else {
+    vec![0x1b, b'[', b'M', 32 + b, 33 + col.min(222) as u8, 33 + row.min(222) as u8]
+  }
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -280,6 +312,18 @@ mod tests {
     assert_eq!(shortcut(&ev(Key::Command('c'), ctrl), false, true), Some(Shortcut::Copy));
     assert_eq!(s(ev(Key::Command('a'), ctrl)), None);
     assert_eq!(s(ev(Key::Text("x".into()), |_| ())), None);
+  }
+
+  #[test]
+  fn mouse_buttons_encode_as_xterm() {
+    let none = Mods::default();
+    assert_eq!(mouse_button(MouseAct::Press, 4, 9, true, none), b"\x1b[<0;10;5M");
+    assert_eq!(mouse_button(MouseAct::Release, 4, 9, true, none), b"\x1b[<0;10;5m");
+    assert_eq!(mouse_button(MouseAct::Motion, 0, 0, true, none), b"\x1b[<32;1;1M");
+    let ctrl = Mods { ctrl: true, ..Mods::default() };
+    assert_eq!(mouse_button(MouseAct::Press, 0, 0, true, ctrl), b"\x1b[<16;1;1M");
+    assert_eq!(mouse_button(MouseAct::Press, 0, 0, false, none), vec![0x1b, b'[', b'M', 32, 33, 33]);
+    assert_eq!(mouse_button(MouseAct::Release, 1, 2, false, none), vec![0x1b, b'[', b'M', 35, 35, 34]);
   }
 
   #[test]

@@ -747,6 +747,11 @@ impl Gui {
 
   /// Pointer presses and drags on a pane's terminal: focus, then select
   /// (a double click selects a word, a triple click the line).
+  /// A press or drag on a pane's grid. A program that asked for mouse
+  /// reports gets them, unless Shift is held (Shift selects, as in
+  /// xterm.js); otherwise the drag selects, by words on a double click and
+  /// lines on a triple. `Drag::data` holds `-(1 + cell)` for a reported
+  /// gesture, so motion is reported once per cell.
   pub fn term_drag(&mut self, id: &str, d: &mut rune::Drag) {
     let m = self.metrics;
     if d.phase == rune::Phase::Down {
@@ -755,8 +760,33 @@ impl Gui {
     let Some(t) = self.terms.get_mut(id) else { return };
     let (rows, cols) = (t.snap.rows, t.snap.cols);
     let at = m.cell_at(d.x - view::TERM_PAD_L, d.y - view::TERM_PAD_T, rows, cols);
+    let mods = d.press_mods();
+    let cell = 1.0 + (at.0 as u32 * 4096 + at.1 as u32) as f32;
+    let reporting = match d.phase {
+      rune::Phase::Down => t.snap.mouse && !mods.shift,
+      _ => d.data < 0.0,
+    };
+    if reporting {
+      let snap = &t.snap;
+      let act = match d.phase {
+        rune::Phase::Down => Some(input::MouseAct::Press),
+        rune::Phase::Move if snap.mouse_motion && -d.data != cell => Some(input::MouseAct::Motion),
+        rune::Phase::Up if snap.mouse_release => Some(input::MouseAct::Release),
+        _ => None,
+      };
+      d.data = -cell;
+      if d.phase == rune::Phase::Down {
+        t.sel = None;
+        t.dirty.store(true, Ordering::Relaxed);
+      }
+      if let (Some(a), Some(p)) = (act, self.hub.pane(id)) {
+        let _ = p.write_input(&input::mouse_button(a, at.0, at.1, snap.mouse_sgr, mods));
+      }
+      return;
+    }
     match d.phase {
       rune::Phase::Down => {
+        d.data = 0.0;
         t.sel = match d.clicks {
           2 => {
             let (a, b) = t.snap.lines.get(at.0 as usize).map(|l| grid::word_at(l, at.1)).unwrap_or((at.1, at.1));
@@ -775,8 +805,6 @@ impl Gui {
     }
   }
 
-  /// Mouse wheel over a pane: scrollback, or arrow keys / wheel reports for
-  /// full-screen programs (as xterm.js).
   /// Ctrl + wheel: a step per notch; precise deltas (trackpads) gather
   /// [`input::FONT_WHEEL_STEP`] points a step so one gesture doesn't race.
   pub fn wheel_font(&mut self, dy: f32, precise: bool) {
@@ -786,6 +814,8 @@ impl Gui {
     }
   }
 
+  /// Mouse wheel over a pane: scrollback, or arrow keys / wheel reports for
+  /// full-screen programs (as xterm.js).
   pub fn wheel(&mut self, id: &str, dy: f32, row: u16, col: u16) {
     let ch = self.metrics.cell_h;
     let Some(t) = self.terms.get_mut(id) else { return };
