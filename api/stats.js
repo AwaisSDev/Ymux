@@ -1,6 +1,8 @@
 // GET /api/stats with "Authorization: Bearer <pass>" (env var `pass`, or `PASS`): everything /admin shows.
+// GET /api/stats?user=<install id>: that install's token usage, for /admin's detail view.
 const crypto = require("crypto");
 const { ready, pipe, day, daysBack, storeHints, storeFrom } = require("./_lib/store");
+const { readTotals, tokens } = require("./_lib/usage");
 const OSES = ["windows", "macos", "linux"];
 const REPO = "AwaisSDev/Ymux";
 
@@ -48,6 +50,16 @@ module.exports = async (req, res) => {
   try { await pipe([["PING"]]); } catch (e) { out.store = false; out.storeError = String(e.message || e); return res.status(200).json(out); }
 
   const days = daysBack(30), today = day(), month = today.slice(0, 7);
+
+  // One install's usage: its totals and its last 30 days (by its own local day).
+  const user = String((req.query && req.query.user) || "");
+  if (user) {
+    if (!/^[0-9a-f]{32}$/.test(user)) return res.status(400).json({ error: "bad id" });
+    const r = await pipe([["HGETALL", `u:${user}`], ...days.map((d) => ["HGETALL", `ud:${user}:${d}`])]);
+    if (!r[0] || (Array.isArray(r[0]) && !r[0].length)) return res.status(404).json({ error: "No usage from that install." });
+    const u = readTotals(r[0]);
+    return res.status(200).json({ ...out, user: { id: user, ...u, days: days.map((d, k) => ({ day: d, ...readTotals(r[k + 1]).t })) } });
+  }
   const prev = new Date(); prev.setUTCDate(1); prev.setUTCMonth(prev.getUTCMonth() - 1);
   const lastMonth = prev.toISOString().slice(0, 7);
   const now = Date.now();
@@ -77,6 +89,23 @@ module.exports = async (req, res) => {
   out.todayByOs = Object.fromEntries(OSES.map((o) => [o, n(take())]));
   out.days = days.map((d) => ({ day: d, active: n(take()), downloads: n(take()), newInstalls: n(take()) }));
   out.today = out.days[out.days.length - 1].active;
+  // Token usage: totals, per day, by agent and model, and the installs that use the most.
+  const ur = await pipe([
+    ["HGETALL", "usage"], ["HGETALL", "usage:agents"], ["HGETALL", "usage:models"], ["ZCARD", "users"],
+    ["ZREVRANGE", "users", 0, 199, "WITHSCORES"],
+    ...days.map((d) => ["HGETALL", `usage:${d}`]),
+  ]);
+  const pairs = (h) => { const o = {}; if (Array.isArray(h)) for (let k = 0; k + 1 < h.length; k += 2) o[h[k]] = n(h[k + 1]); else Object.assign(o, h || {}); return o; };
+  const top = ur[4] || [];
+  const ids = []; for (let k = 0; k < top.length; k += 2) ids.push(top[k]);
+  const users = ids.length ? await pipe(ids.map((id) => ["HGETALL", `u:${id}`])) : [];
+  out.usage = {
+    total: readTotals(ur[0]).t,
+    agents: pairs(ur[1]), models: pairs(ur[2]),
+    installs: n(ur[3]),
+    days: days.map((d, k) => ({ day: d, ...readTotals(ur[5 + k]).t })),
+    users: ids.map((id, k) => { const u = readTotals(users[k]); return { id, os: u.os, v: u.v, first: u.first, last: u.last, ...u.t, tokens: tokens(u.t), agents: u.agents }; }),
+  };
   if (versions.length) {
     const vr = await pipe(versions.map((v) => ["PFCOUNT", `ver:${v}`]));
     out.versions = versions.map((v, k) => ({ version: v, installs: n(vr[k]) })).sort((a, b) => b.installs - a.installs);
