@@ -316,31 +316,21 @@ fn proxy_measures_streams_and_optimizes_cache_unaware_bodies() {
 }
 
 #[test]
-fn app_ui_needs_the_token_and_a_local_host() {
-  let dir = std::env::temp_dir().join(format!("ymux-e2e-app-{}", std::process::id()));
+fn no_window_runs_the_server_with_the_first_pane() {
+  let dir = std::env::temp_dir().join(format!("ymux-e2e-nowin-{}", std::process::id()));
   let _ = std::fs::remove_dir_all(&dir);
   std::fs::create_dir_all(&dir).unwrap();
   let socket = dir.join("s.sock").to_string_lossy().into_owned();
-  let mut child = Command::new(exe()).args(["--socket", &socket, "--no-proxy", "--no-window"]).env("YMUX_DATA_DIR", &dir).env("YMUX_SHELL", "/bin/sh").env_remove("YMUX_PANE_ID").env_remove("YMUX_SOCKET").stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
+  let child = Command::new(exe()).args(["--socket", &socket, "--no-proxy", "--no-window", "--", "/bin/sh"]).env("YMUX_DATA_DIR", &dir).env_remove("YMUX_PANE_ID").env_remove("YMUX_SOCKET").stdout(Stdio::null()).stderr(Stdio::piped()).spawn().unwrap();
+  let mut s = Server { child, socket, dir };
+  // Like `ymux server`: one JSON line on stderr, then the socket answers.
   let mut line = String::new();
-  std::io::BufRead::read_line(&mut std::io::BufReader::new(child.stdout.take().unwrap()), &mut line).unwrap();
+  std::io::BufRead::read_line(&mut std::io::BufReader::new(s.child.stderr.take().unwrap()), &mut line).unwrap();
   let v: Value = serde_json::from_str(&line).unwrap();
-  let url = v["url"].as_str().unwrap().to_string();
-  let base = url.split("/?").next().unwrap().to_string();
-  let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
-  let (ok, no_token, bad_host, js) = rt.block_on(async {
-    let c = reqwest::Client::new();
-    let ok = c.get(&url).send().await.unwrap();
-    let ok_status = ok.status().as_u16();
-    let body = ok.text().await.unwrap();
-    assert!(body.contains("/app.js"));
-    let no_token = c.get(format!("{base}/")).send().await.unwrap().status().as_u16();
-    let bad_host = c.get(&url).header("host", "evil.example").send().await.unwrap().status().as_u16();
-    let js = c.get(format!("{base}/app.js")).send().await.unwrap().status().as_u16();
-    (ok_status, no_token, bad_host, js)
-  });
-  assert_eq!((ok, no_token, bad_host, js), (200, 403, 403, 200));
-  let _ = child.kill();
-  let _ = child.wait();
-  let _ = std::fs::remove_dir_all(&dir);
+  assert_eq!(v["ymux"], "server", "{line}");
+  assert_eq!(v["socket"], s.socket.as_str());
+  let ws = json_of(&s, &["workspaces"]);
+  assert_eq!(ws.as_array().unwrap().len(), 1, "{ws}");
+  ok(&s, &["send", "p1", "echo no-window-$((6*7))", "--enter"]);
+  json_of(&s, &["wait", "p1", "--until", "text", "--pattern", "no-window-42", "--timeout", "10"]);
 }

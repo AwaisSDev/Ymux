@@ -5,7 +5,6 @@
 //! you, lets agents message and drive each other over a local socket, and
 //! measures prompt caching per pane through a local Anthropic proxy.
 
-pub mod app;
 pub mod cache;
 pub mod cli;
 pub mod conpty;
@@ -24,4 +23,3 @@ pub mod server;
 pub mod skill;
 pub mod telemetry;
 pub mod tui;
-pub mod web;

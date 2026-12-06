@@ -898,13 +898,31 @@ impl Gui {
   }
 }
 
+/// Double-clicking ymux.exe gives it a console window of its own. The app
+/// does not need it, so it lets go of it (a console shared with a shell is
+/// kept).
+#[cfg(windows)]
+fn hide_own_console() {
+  use windows_sys::Win32::System::Console::{FreeConsole, GetConsoleProcessList};
+  let mut list = [0u32; 4];
+  let n = unsafe { GetConsoleProcessList(list.as_mut_ptr(), list.len() as u32) };
+  if n == 1 {
+    unsafe {
+      FreeConsole();
+    }
+  }
+}
+
+#[cfg(not(windows))]
+fn hide_own_console() {}
+
 /// Runs the window until it closes, then stops every pane.
 pub fn run(server: &ServerOptions, first: Vec<String>) -> Result<()> {
   let running = crate::server::start(server)?;
   let hub = running.hub.clone();
   let rt = running.runtime.handle().clone();
   println!("{}", serde_json::json!({"ymux": "app", "socket": server.socket, "proxy_url": hub.cfg.proxy_url}));
-  crate::app::hide_own_console();
+  hide_own_console();
   rune::text::add_font(theme::GEIST_MONO.to_vec());
   let mut spec = AppSpec::new("YMUX", (1440.0, 900.0), || unreachable!(), view::root);
   spec.min_size = Some((640.0, 420.0));
