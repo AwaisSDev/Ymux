@@ -20,9 +20,24 @@ Run Claude Code, Codex, Gemini, the Codeply harness or any CLI in split panes. Y
 
 ## Install
 
-**Windows 10/11:** download `ymux.exe` from the [nightly release](../../releases/tag/nightly) and double-click it. That's all. CI builds it on every push. YMUX needs Windows 10 1809 or later for ConPTY. The default shell is `pwsh`, then `powershell`, then `cmd`. Set `YMUX_SHELL` to change it.
+**macOS and Linux**, one line (installs to `~/.local/bin`, no security prompt):
 
-From source: `cargo install --path .`
+```bash
+curl -fsSL https://ymux.site/install.sh | sh
+```
+
+**Homebrew** (macOS, and Linux on x86_64):
+
+```bash
+brew tap awaissdev/ymux https://github.com/AwaisSDev/Ymux
+brew install ymux
+```
+
+**Windows 10/11:** download `ymux.exe` from [ymux.site](https://ymux.site) or the [latest release](../../releases/latest) and double-click it. Until the Microsoft Store listing is live, Windows shows "Windows protected your PC" for the unsigned file: click **More info → Run anyway**. YMUX needs Windows 10 1809 or later for ConPTY. The default shell is `pwsh`, then `powershell`, then `cmd`. Set `YMUX_SHELL` to change it.
+
+Nothing to install beyond the one file: run it and YMUX opens in its own window (Edge, Chrome or Chromium in app mode).
+
+From source: `cargo install --git https://github.com/AwaisSDev/Ymux`
 
 ## Use
 

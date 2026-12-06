@@ -31,6 +31,23 @@ jobs:
             macOS) cp target/release/ymux dist/ymux-macos ;;
             *) cp target/release/ymux dist/ymux-linux ;;
           esac
+      # Unsigned MSIX for the Microsoft Store, which signs it on upload. The
+      # identity values come from Partner Center (Product identity page).
+      - name: MSIX package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: ./packaging/msix/pack.ps1 -Exe target/release/ymux.exe -Out msix/ymux.msix
+      # Kept out of the releases: unsigned, it only installs through the Store.
+      # Download it from the run's artifacts to upload in Partner Center.
+      - if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: msix-for-microsoft-store
+          path: msix/ymux.msix
       - uses: actions/upload-artifact@v4
         with:
           name: ymux-${{ runner.os }}
@@ -71,6 +88,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
+          pattern: ymux-*
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
@@ -106,6 +124,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
+          pattern: ymux-*
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
@@ -128,3 +147,26 @@ jobs:
     if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     steps: *release
+
+  # After a release has its macOS and Linux files, point the Homebrew formula
+  # (Formula/ymux.rb) at them. Pushes made with GITHUB_TOKEN start no new runs.
+  formula:
+    needs: [release, release-macos]
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Update Formula/ymux.rb
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/update_formula.py
+          if git diff --quiet -- Formula/ymux.rb; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/ymux.rb
+          git commit -m "Homebrew: ymux $(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          git pull --rebase origin "${{ github.event.repository.default_branch }}"
+          git push origin "HEAD:${{ github.event.repository.default_branch }}"
