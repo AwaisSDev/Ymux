@@ -225,7 +225,7 @@ pub fn view(s: &Gui, ui: &Ui, cx: &mut Cx<Gui>) -> El {
       }
     });
   let input = row()
-    .h(50.0)
+    .h(51.0)
     .px(16.0)
     .gap(10.0)
     .items_center()

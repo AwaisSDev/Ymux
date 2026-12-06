@@ -138,10 +138,13 @@ pub const FONT_DEFAULT: f32 = 13.0;
 pub const MONO: Family = Family::Mono;
 pub const SANS: Family = Family::Sans;
 
+/// The web UI's body line height (`font: 14px/1.45`).
+pub const UI_LINE: f32 = 1.45;
+
 /// UI text: Inter at `size` and `weight`, with the web UI's
-/// `"cv11", "ss01"` features.
+/// `"cv11", "ss01"` features and line height.
 pub const fn ui_font(size: f32, weight: f32) -> TextStyle {
-  TextStyle { features: "'cv11' 1, 'ss01' 1", ..TextStyle::new(size, weight).family(SANS) }
+  TextStyle { features: "'cv11' 1, 'ss01' 1", line_height: size * UI_LINE, ..TextStyle::new(size, weight).family(SANS) }
 }
 
 pub const fn mono_font(size: f32, weight: f32) -> TextStyle {
