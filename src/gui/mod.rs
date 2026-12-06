@@ -10,6 +10,7 @@ pub mod grid;
 pub mod icons;
 pub mod input;
 pub mod model;
+pub mod notify;
 pub mod term_view;
 pub mod theme;
 mod view;
@@ -81,6 +82,7 @@ pub struct Gui {
   scale: f32,
   pub now: f64,
   pub window_focused: bool,
+  notifier: notify::Notifier,
   /// The pane that last had keyboard focus, for focus in/out reports.
   focus_pane: Option<String>,
   first: Option<Vec<String>>,
@@ -133,6 +135,7 @@ impl Gui {
       scale: 0.0,
       now: 0.0,
       window_focused: true,
+      notifier: notify::Notifier::default(),
       focus_pane: None,
       first: Some(first),
       sidebar: prefs["sidebar"].as_bool().unwrap_or(true),
@@ -166,6 +169,8 @@ impl Gui {
 
   fn setup(&mut self, waker: Waker) {
     self.waker = Some(waker.clone());
+    let w = waker.clone();
+    self.notifier = notify::Notifier::start(self.events_tx.clone(), move || w());
     let hub = self.hub.clone();
     let tx = self.events_tx.clone();
     let w = waker.clone();
@@ -365,6 +370,15 @@ impl Gui {
       changed = true;
     }
     while let Ok(ev) = self.events.try_recv() {
+      if ev["type"] == "notification.click" {
+        // A desktop notification clicked: the window comes forward on its pane.
+        rune_notify::bring_to_front();
+        if let Some(p) = ev["pane"].as_str() {
+          self.focus_pane(p);
+        }
+        changed = true;
+        continue;
+      }
       changed |= self.on_event(&ev);
     }
     if self.hub.dirty.swap(false, Ordering::Relaxed) || now - self.ui_at > 0.25 || self.ui_at < 0.0 {
@@ -398,7 +412,11 @@ impl Gui {
       Some("notification") => {
         let n = &ev["notification"];
         let pane = n["pane"].as_str().map(str::to_string);
-        self.toast(n["title"].as_str().unwrap_or(""), n["body"].as_str().unwrap_or(""), pane, false);
+        let (title, body) = (n["title"].as_str().unwrap_or(""), n["body"].as_str().unwrap_or(""));
+        if !self.window_focused {
+          self.notifier.post(title, body, pane.as_deref());
+        }
+        self.toast(title, body, pane, false);
         true
       }
       Some("ui.error") => {

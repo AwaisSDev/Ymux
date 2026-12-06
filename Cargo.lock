@@ -118,7 +118,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "df3ca8d1551af9c10613a1d38022524dc2ea76206f87b36e9d273bbe8e3e8d05"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
  "getrandom 0.4.3",
  "once_cell",
  "serde",
@@ -265,7 +264,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
  "wl-clipboard-rs",
  "x11rb",
 ]
@@ -3243,7 +3242,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "54a351c59c9045dfd196da7bc84279dbe6d891c2fc0bb19b988de169dd60f1c9"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -4400,6 +4399,22 @@ version = "0.1.0"
 source = "git+https://github.com/anomalyco/rune?rev=cd14bcba7d5c1778177d0c47c832605f2da0db1e#cd14bcba7d5c1778177d0c47c832605f2da0db1e"
 
 [[package]]
+name = "rune-notify"
+version = "0.0.1"
+source = "git+https://github.com/anomalyco/rune?rev=cd14bcba7d5c1778177d0c47c832605f2da0db1e#cd14bcba7d5c1778177d0c47c832605f2da0db1e"
+dependencies = [
+ "async-channel",
+ "async-io",
+ "block2 0.6.2",
+ "futures-lite",
+ "objc2 0.6.5",
+ "windows",
+ "windows-core",
+ "windows-registry",
+ "zbus",
+]
+
+[[package]]
 name = "rune-spell"
 version = "0.0.1"
 source = "git+https://github.com/anomalyco/rune?rev=cd14bcba7d5c1778177d0c47c832605f2da0db1e#cd14bcba7d5c1778177d0c47c832605f2da0db1e"
@@ -5317,7 +5332,7 @@ dependencies = [
  "parking_lot",
  "rustix 1.1.6",
  "signal-hook",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -6912,6 +6927,7 @@ dependencies = [
  "ratatui",
  "reqwest",
  "rune",
+ "rune-notify",
  "serde",
  "serde_json",
  "tokio",
