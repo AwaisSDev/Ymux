@@ -49,8 +49,8 @@ In the product, **Start your submission**:
   explain: "YMUX is a terminal multiplexer: it starts shells and coding-agent
   CLIs in pseudo-terminals and opens its UI in the user's browser."
 - **Store listing:** description, at least one screenshot (the app
-  screenshots on ymux.site work), and the privacy policy URL
-  (telemetry is described in the README).
+  screenshots on ymux.site work), and the privacy policy URL:
+  <https://ymux.site/privacy>.
 - **Age ratings:** fill in the questionnaire.
 
 Certification usually takes one to three days.
