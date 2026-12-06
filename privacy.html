@@ -33,13 +33,14 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 40px 0; }
 <p class="meta">YMUX is made by Eris Labs. Last updated December 6, 2026.</p>
 
 <h2>The app</h2>
-<p>Release builds of YMUX (version 0.1.1 and later) send one small anonymous ping to <code>ymux.site</code> when the app starts, and every 30 minutes while it runs. It lets us count how many people use YMUX. Each ping contains only:</p>
+<p>Release builds of YMUX (version 0.1.1 and later) send one small anonymous ping to <code>ymux.site</code> when the app starts, and every 30 minutes while it runs. It lets us count how many people use YMUX and see how much prompt caching saves. Each ping contains only:</p>
 <ul>
   <li>a random install ID, created on first run and stored on your computer</li>
   <li>the YMUX version</li>
   <li>your operating system (Windows, macOS or Linux) and CPU architecture</li>
+  <li>from the next release on: how many tokens went through YMUX's cache proxy, for all time and for today. That means the number of requests, token counts (uncached, read from cache, written to cache, output), what they would cost at the API's list prices with and without the cache, and token counts per agent (such as Claude Code or Codex) and per model name</li>
 </ul>
-<p>It never contains file names, paths, commands, prompts, terminal content, usernames, API keys or anything from your projects. We store only counts built from these pings, not IP addresses.</p>
+<p>It never contains file names, paths, commands, prompts, responses, terminal content, usernames, API keys or anything from your projects. We keep the usage numbers under the random install ID, which isn't linked to you, and we don't store IP addresses.</p>
 <p>To turn it off, start YMUX with <code>--no-telemetry</code>, or set <code>YMUX_NO_TELEMETRY=1</code> or <code>DO_NOT_TRACK=1</code>. Everything else YMUX does stays on your computer. Your agents talk to their own providers (for example Anthropic or OpenAI) under those providers' terms.</p>
 
 <h2>This website</h2>

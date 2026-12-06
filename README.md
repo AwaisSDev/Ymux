@@ -17,10 +17,11 @@ On GitHub Pages: Settings → Pages → deploy from branch `website`, folder `/`
 
 ## Stats and /admin
 
-- `api/ping.js`: the YMUX app posts an anonymous ping here on start and every 30 minutes (random install id, version, OS).
+- `api/ping.js`: the YMUX app posts an anonymous ping here on start and every 30 minutes (random install id, version, OS, and from the next release the install's token usage).
+- `api/_lib/usage.js`: checks a ping's usage and turns it into Redis commands: the install's totals (`u:<id>`, `ud:<id>:<day>`), its rank (`users`), and the growth since its last ping added to the global counters (`usage`, `usage:<day>`, `usage:agents`, `usage:models`). Tests: `node --test test/*.test.js`.
 - `api/dl.js`: the download buttons go through here, so each click is counted before the redirect to GitHub.
-- `api/stats.js`: the numbers behind `/admin`, only with the admin password (env var `pass`).
-- `admin.html`: the dashboard at `/admin`.
+- `api/stats.js`: the numbers behind `/admin`, only with the admin password (env var `pass`); `?user=<install id>` gives one install's usage.
+- `admin.html`: the dashboard at `/admin`: people, token usage (tokens, cache hit rate, cost, savings, by agent and model, per install with a detail view), downloads.
 - `install.sh`: the macOS/Linux one-line installer (`curl -fsSL https://ymux.site/install.sh | sh`).
 - `privacy.html`: the privacy policy at `/privacy` (also the Microsoft Store listing's privacy URL).
 
