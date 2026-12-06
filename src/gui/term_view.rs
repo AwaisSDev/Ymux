@@ -34,7 +34,9 @@ impl Metrics {
   pub fn new(size: f32, scale: f32, advance: f32) -> Metrics {
     let scale = if scale > 0.0 { scale } else { 1.0 };
     let px = 1.0 / scale;
-    let cell_w = ((advance * scale).round() / scale).max(px);
+    // xterm.js floors the advance to device pixels; so does the window, so
+    // text sets as tightly as it did in the web UI.
+    let cell_w = ((advance * scale).floor() / scale).max(px);
     let cell_h = ((size * LINE_EM * scale).round() / scale).max(px);
     Metrics { size, cell_w, cell_h, tracking: cell_w - advance, px }
   }
@@ -212,15 +214,15 @@ mod tests {
   #[test]
   fn metrics_land_on_device_pixels() {
     let m = Metrics::new(13.0, 1.0, 7.8);
-    assert_eq!((m.cell_w, m.cell_h), (8.0, 17.0));
-    assert!((m.tracking - 0.2).abs() < 1e-5);
+    assert_eq!((m.cell_w, m.cell_h), (7.0, 17.0));
+    assert!((m.tracking + 0.8).abs() < 1e-5);
     let m = Metrics::new(13.0, 1.5, 7.8);
     assert!(((m.cell_w * 1.5) - (m.cell_w * 1.5).round()).abs() < 1e-4);
     assert!(((m.cell_h * 1.5) - (m.cell_h * 1.5).round()).abs() < 1e-4);
     let m = Metrics::new(13.0, 2.0, 7.8);
-    assert_eq!((m.cell_w, m.cell_h), (8.0, 17.0));
-    assert_eq!(m.fit(800.0, 340.0), (20, 100));
-    assert_eq!(m.cell_at(15.9, 17.1, 20, 100), (1, 1));
+    assert_eq!((m.cell_w, m.cell_h), (7.5, 17.0));
+    assert_eq!(m.fit(750.0, 340.0), (20, 100));
+    assert_eq!(m.cell_at(14.9, 17.1, 20, 100), (1, 1));
     assert_eq!(m.cell_at(-3.0, 9999.0, 20, 100), (19, 0));
   }
 }

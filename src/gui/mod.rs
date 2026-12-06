@@ -7,6 +7,7 @@
 
 pub mod glyphs;
 pub mod grid;
+pub mod icons;
 pub mod input;
 pub mod model;
 pub mod term_view;
@@ -93,8 +94,14 @@ pub struct Gui {
   pub usage: bool,
   /// A split divider being dragged: (workspace, path, ratio).
   pub drag_ratio: Option<(String, String, f32)>,
+  drag_until: f64,
   /// Rows and columns of a pane filling the stage (new panes start at it).
   stage_size: (u16, u16),
+  /// Where each visible pane is, in window points (for moving focus).
+  pub pane_rects: HashMap<String, [f32; 4]>,
+  /// Where each split is, by `workspace/path` (for dragging its divider).
+  pub split_rects: HashMap<String, [f32; 4]>,
+  title: String,
 }
 
 fn prefs_path() -> std::path::PathBuf {
@@ -134,7 +141,11 @@ impl Gui {
       palette: None,
       usage: false,
       drag_ratio: None,
+      drag_until: 0.0,
       stage_size: (0, 0),
+      pane_rects: HashMap::new(),
+      split_rects: HashMap::new(),
+      title: String::new(),
     }
   }
 
@@ -268,6 +279,13 @@ impl Gui {
     }
     self.ui_json = s;
     self.ui = serde_json::from_value(v).unwrap_or_default();
+    if let Some((ws, path, r)) = self.drag_ratio.clone() {
+      let layout = self.ui.workspaces.iter_mut().find(|x| x.id == ws).and_then(|x| x.layout.as_mut());
+      match layout {
+        Some(l) if self.now < self.drag_until && l.ratio_at(&path).is_some_and(|h| (h - r).abs() > 1e-3) => l.set_ratio(&path, r),
+        _ => self.drag_ratio = None,
+      }
+    }
     let live: Vec<String> = self.ui.workspaces.iter().flat_map(|w| w.panes.iter().map(|p| p.id.clone())).collect();
     self.terms.retain(|id, _| live.contains(id));
     for id in live {
@@ -355,6 +373,11 @@ impl Gui {
       self.start_first();
     }
     changed |= self.snapshot_dirty();
+    let title = self.ui.active_ws().map(|w| format!("{} · YMUX", w.name)).unwrap_or_else(|| "YMUX".into());
+    if title != self.title {
+      tx.set_title(title.clone());
+      self.title = title;
+    }
     let before = self.toasts.len();
     self.toasts.retain(|t| t.until > now);
     changed | (self.toasts.len() != before)
@@ -459,9 +482,57 @@ impl Gui {
     }
   }
 
+  /// Focus the nearest pane on screen in `dir`, as the web UI did.
   pub fn move_focus(&mut self, dir: crate::layout::Dir) {
-    self.hub.move_focus(dir);
-    self.ui_at = -1.0;
+    use crate::layout::Dir;
+    let Some(cur) = self.active_focus() else { return };
+    let Some(&[x, y, w, h]) = self.pane_rects.get(&cur) else { return };
+    let visible: Vec<String> = self.ui.active_ws().and_then(|w| w.layout.as_ref()).map(|l| l.panes()).unwrap_or_default();
+    let (cx, cy) = (x + w / 2.0, y + h / 2.0);
+    let best = visible
+      .iter()
+      .filter(|id| **id != cur)
+      .filter_map(|id| self.pane_rects.get(id).map(|r| (id, *r)))
+      .filter(|(_, [ox, oy, ow, oh])| match dir {
+        Dir::Left => ox + ow <= x + 2.0,
+        Dir::Right => *ox >= x + w - 2.0,
+        Dir::Up => oy + oh <= y + 2.0,
+        Dir::Down => *oy >= y + h - 2.0,
+      })
+      .map(|(id, [ox, oy, ow, oh])| (id.clone(), (ox + ow / 2.0 - cx).abs() + (oy + oh / 2.0 - cy).abs()))
+      .min_by(|a, b| a.1.total_cmp(&b.1));
+    if let Some((id, _)) = best {
+      self.focus_pane(&id);
+    }
+  }
+
+  /// Dragging the divider of split `path` in workspace `ws`.
+  pub fn divider_drag(&mut self, ws: &str, path: &str, right: bool, d: &mut rune::Drag) {
+    let key = format!("{ws}/{path}");
+    let Some(&[_, _, w, h]) = self.split_rects.get(&key) else { return };
+    let cur = self.ui.workspaces.iter().find(|x| x.id == ws).and_then(|x| x.layout.as_ref()).and_then(|l| l.ratio_at(path)).unwrap_or(0.5);
+    if d.phase == rune::Phase::Down {
+      d.data = cur;
+    }
+    let (travel, span) = if right { (d.dx, w) } else { (d.dy, h) };
+    let ratio = (d.data + travel / span.max(1.0)).clamp(0.08, 0.92);
+    if let Some(l) = self.ui.workspaces.iter_mut().find(|x| x.id == ws).and_then(|x| x.layout.as_mut()) {
+      l.set_ratio(path, ratio);
+    }
+    // Held over the hub's snapshot until it has the new ratio (or a second).
+    self.drag_ratio = Some((ws.to_string(), path.to_string(), ratio));
+    self.drag_until = if d.phase == rune::Phase::Up { self.now + 1.0 } else { f64::MAX };
+    if d.phase == rune::Phase::Up {
+      self.call("layout.ratio", serde_json::json!({"workspace": ws, "path": path, "ratio": ratio}));
+    }
+  }
+
+  pub fn toast_click(&mut self, id: u64) {
+    let pane = self.toasts.iter().find(|t| t.id == id).and_then(|t| t.pane.clone());
+    self.toasts.retain(|t| t.id != id);
+    if let Some(p) = pane {
+      self.focus_pane(&p);
+    }
   }
 
   pub fn select_workspace(&mut self, id: &str) {
@@ -557,6 +628,12 @@ impl Gui {
       }
       Shortcut::Paste => tx.read_clipboard(|s: &mut Gui, c, _| s.paste(c.text())),
     }
+  }
+
+  pub fn open_usage(&mut self) {
+    self.palette = None;
+    self.usage = true;
+    self.sync_focus();
   }
 
   pub fn open_palette(&mut self, agents: bool) {
