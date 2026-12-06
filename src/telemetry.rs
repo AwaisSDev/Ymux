@@ -2,7 +2,10 @@
 //!
 //! What is sent, to https://ymux.site/api/ping, when the app starts and then
 //! every 30 minutes while it runs: a random install id (made on first run and
-//! kept in the data dir), the YMUX version, the OS and the CPU architecture.
+//! kept in the data dir), the YMUX version, the OS and the CPU architecture,
+//! and this install's token usage from the usage history (`crate::history`):
+//! totals for all time and for today (requests, token counts, cost and
+//! no-cache cost) and tokens per agent and per model name.
 //! Nothing else: no paths, commands, prompts, terminal content or usernames.
 //!
 //! Off with `--no-telemetry`, `YMUX_NO_TELEMETRY=1` or `DO_NOT_TRACK=1`.
@@ -13,6 +16,8 @@ use std::path::Path;
 use std::time::Duration;
 
 use serde_json::{Value, json};
+
+use crate::history::{History, Report, Totals};
 
 pub const ENDPOINT: &str = "https://ymux.site/api/ping";
 const EVERY: Duration = Duration::from_secs(30 * 60);
@@ -58,6 +63,34 @@ pub fn install_id(dir: &Path) -> String {
   id
 }
 
+fn totals(t: &Totals) -> Value {
+  json!({
+    "req": t.requests, "in": t.input, "cr": t.cache_read, "cw": t.cache_write, "out": t.output,
+    "cost": (t.cost * 10000.0).round() / 10000.0, "nc": (t.no_cache_cost * 10000.0).round() / 10000.0,
+  })
+}
+
+/// A name the site will take: model ids and agent labels look like this.
+fn plain_name(s: &str) -> &str {
+  if !s.is_empty() && s.len() <= 48 && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"-._".contains(&b)) { s } else { "other" }
+}
+
+/// Tokens per name, the 8 largest (the report lists them largest first).
+fn top(v: &[(String, Totals)]) -> Value {
+  let mut m = serde_json::Map::new();
+  for (n, t) in v.iter().take(8) {
+    let k = plain_name(n).to_string();
+    let prev = m.get(&k).and_then(Value::as_u64).unwrap_or(0);
+    m.insert(k, json!(prev + t.tokens()));
+  }
+  Value::Object(m)
+}
+
+/// The usage part of a ping: all-time and today totals, by agent and model.
+pub fn usage(all: &Report, today: &Totals, day: &str) -> Value {
+  json!({ "all": totals(&all.total), "today": totals(today), "day": day, "agents": top(&all.agents), "models": top(&all.models) })
+}
+
 pub fn payload(id: &str, event: &str) -> Value {
   let os = match std::env::consts::OS {
     "windows" => "windows",
@@ -74,9 +107,14 @@ pub fn spawn(runtime: &tokio::runtime::Runtime, data_dir: std::path::PathBuf) {
     let id = install_id(&data_dir);
     let url = std::env::var("YMUX_TELEMETRY_URL").unwrap_or_else(|_| ENDPOINT.to_string());
     let Ok(client) = reqwest::Client::builder().timeout(Duration::from_secs(10)).build() else { return };
+    let history = History::new(&data_dir);
     let mut event = "start";
     loop {
-      let body = payload(&id, event).to_string();
+      let mut p = payload(&id, event);
+      let day = crate::history::today();
+      let today = history.report_until(&day, Some(1)).total;
+      p["usage"] = usage(&history.report_until(&day, None), &today, &day);
+      let body = p.to_string();
       let _ = client.post(&url).header("content-type", "application/json").body(body).send().await;
       event = "heartbeat";
       tokio::time::sleep(EVERY).await;
@@ -107,6 +145,18 @@ mod tests {
     let p = payload("0123456789abcdef0123456789abcdef", "start");
     let keys: Vec<_> = p.as_object().unwrap().keys().cloned().collect();
     assert_eq!(keys, ["id", "v", "os", "arch", "event"]);
+  }
+
+  #[test]
+  fn usage_is_numbers_and_plain_names_only() {
+    let t = Totals { requests: 3, input: 10, cache_read: 900, cache_write: 50, output: 40, cost: 0.123456, no_cache_cost: 0.5, ..Default::default() };
+    let all = Report { total: t, agents: vec![("claude".into(), t)], models: vec![("claude-opus-5-5".into(), t), ("My Model/../x".into(), t), ("weird name".into(), t)], ..Default::default() };
+    let u = usage(&all, &t, "2026-12-06");
+    assert_eq!(u["all"], json!({"req": 3, "in": 10, "cr": 900, "cw": 50, "out": 40, "cost": 0.1235, "nc": 0.5}));
+    assert_eq!(u["day"], "2026-12-06");
+    assert_eq!(u["agents"], json!({"claude": 1000}));
+    // Anything that isn't a plain model id is counted as "other".
+    assert_eq!(u["models"], json!({"claude-opus-5-5": 1000, "other": 2000}));
   }
 
   #[test]

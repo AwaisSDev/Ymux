@@ -220,12 +220,13 @@ cargo test
 
 ## Telemetry
 
-Release builds send one small anonymous ping to `https://ymux.site/api/ping` when the app starts, and then every 30 minutes while it runs, so the project can count installs and active users. Each ping holds exactly:
+Release builds send one small anonymous ping to `https://ymux.site/api/ping` when the app starts, and then every 30 minutes while it runs, so the project can count installs and active users and see how much the cache helps. Each ping holds exactly:
 
 - a random install id, made on first run and kept in the data dir (`install-id`)
 - the YMUX version, the OS (`windows`, `macos`, `linux`) and the CPU architecture
+- this install's token usage, from the usage history: for all time and for today, the number of requests, token counts (uncached, cache read, cache write, output), the API-equivalent cost and what it would have cost without the cache; and tokens per agent (`claude`, `codex`, ...) and per model name
 
-Nothing else: no file paths, commands, prompts, terminal content, usernames or API keys. The site keeps only counts, not IP addresses.
+Nothing else: no file paths, commands, prompts, responses, terminal content, usernames or API keys. The site keeps these numbers against the random install id, and no IP addresses.
 
 Turn it off with `--no-telemetry`, or set `YMUX_NO_TELEMETRY=1` or `DO_NOT_TRACK=1`. Debug builds and CI never send it. The code is in [`src/telemetry.rs`](src/telemetry.rs).
 
