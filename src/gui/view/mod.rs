@@ -145,6 +145,7 @@ fn gutter(ui: &Ui, right: bool, ws: &str, path: &str) -> El {
   let line = if right { line.w(1.0).h_full() } else { line.h(1.0).w_full() };
   let hit = if right { row().w(9.0).h_full().justify_center().absolute(-4.0, 0.0) } else { col().h(9.0).w_full().justify_center().absolute(0.0, -4.0) };
   let hit = hit
+    .key(format!("gutter-{}", if path.is_empty() { "root" } else { path.as_str() }))
     .hover_group()
     .cursor(if right { Cursor::ResizeColumn } else { Cursor::ResizeRow })
     .on_drag(move |s: &mut Gui, d, _| s.divider_drag(&ws, &path, right, d))
