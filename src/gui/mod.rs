@@ -95,6 +95,8 @@ pub struct Gui {
   /// A split divider being dragged: (workspace, path, ratio).
   pub drag_ratio: Option<(String, String, f32)>,
   drag_until: f64,
+  /// Precise Ctrl + wheel delta not yet turned into a font step.
+  font_wheel: f32,
   /// Rows and columns of a pane filling the stage (new panes start at it).
   stage_size: (u16, u16),
   /// Where each visible pane is, in window points (for moving focus).
@@ -142,6 +144,7 @@ impl Gui {
       usage: false,
       drag_ratio: None,
       drag_until: 0.0,
+      font_wheel: 0.0,
       stage_size: (0, 0),
       pane_rects: HashMap::new(),
       split_rects: HashMap::new(),
@@ -774,6 +777,15 @@ impl Gui {
 
   /// Mouse wheel over a pane: scrollback, or arrow keys / wheel reports for
   /// full-screen programs (as xterm.js).
+  /// Ctrl + wheel: a step per notch; precise deltas (trackpads) gather
+  /// [`input::FONT_WHEEL_STEP`] points a step so one gesture doesn't race.
+  pub fn wheel_font(&mut self, dy: f32, precise: bool) {
+    let steps = input::font_wheel_steps(&mut self.font_wheel, dy, precise);
+    if steps != 0 {
+      self.set_font_size(self.font_size + steps as f32);
+    }
+  }
+
   pub fn wheel(&mut self, id: &str, dy: f32, row: u16, col: u16) {
     let ch = self.metrics.cell_h;
     let Some(t) = self.terms.get_mut(id) else { return };

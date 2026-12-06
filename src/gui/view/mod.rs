@@ -325,6 +325,11 @@ fn terminal(s: &Gui, ui: &Ui, p: &PaneV, focused: bool) -> El {
     .on_layout(move |s: &mut Gui, r| s.term_laid_out(&i1, r[2], r[3]))
     .on_drag(move |s: &mut Gui, d, _tx| s.term_drag(&i2, d))
     .on_wheel(move |s: &mut Gui, ev, _tx| {
+      // Ctrl + wheel sizes the terminal text, as in the web UI.
+      if ev.mods.ctrl {
+        s.wheel_font(ev.dy, ev.precise);
+        return true;
+      }
       let (rows, cols) = s.terms.get(&i3).map(|t| (t.snap.rows, t.snap.cols)).unwrap_or((1, 1));
       let (r, c) = s.metrics.cell_at(ev.x - TERM_PAD_L, ev.y - TERM_PAD_T, rows, cols);
       s.wheel(&i3, ev.dy, r, c);
