@@ -232,6 +232,91 @@ pub fn host_of(url: &str) -> String {
   if host.is_empty() { url.to_string() } else { host.to_string() }
 }
 
+/// The Usage dialog's numbers, as web/app.js's renderUsage.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Usage {
+  pub sub: String,
+  /// (label, value, note)
+  pub cards: Vec<(&'static str, String, String)>,
+  /// Pane, its id and workspace, cache misses, then the seven numbers.
+  pub rows: Vec<UsageRow>,
+  pub total: Option<[String; 7]>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct UsageRow {
+  pub name: String,
+  pub muted: String,
+  pub warnings: u64,
+  pub cells: [String; 7],
+}
+
+pub const USAGE_COLUMNS: [&str; 8] = ["Pane", "Requests", "Hit", "Cache read", "Cache write", "Uncached", "Output", "Cost"];
+
+fn pct(a: u64, b: u64) -> u64 {
+  if b == 0 { 0 } else { (a as f64 / b as f64 * 100.0).round() as u64 }
+}
+
+pub fn usage(s: &UiState) -> Usage {
+  let c = &s.cache;
+  let prompt = c.cache_read + c.cache_write + c.uncached_input;
+  let hit = pct(c.cache_read, prompt);
+  let saved = if c.no_cache_cost_usd > 0.0 { ((1.0 - c.cost_usd / c.no_cache_cost_usd) * 100.0).round() } else { 0.0 };
+  let sub = if s.proxy_url.is_some() { format!("All panes since YMUX started · {} requests", c.requests) } else { "The cache proxy is off".into() };
+  let cards = vec![
+    ("Cache read", fmt_tok(c.cache_read), format!("{hit}% of input")),
+    ("Cache write", fmt_tok(c.cache_write), if prompt > 0 { format!("{}% of input", pct(c.cache_write, prompt)) } else { String::new() }),
+    ("Uncached / output", format!("{} / {}", fmt_tok(c.uncached_input), fmt_tok(c.output)), String::new()),
+    (
+      "Cost",
+      fmt_usd(c.cost_usd),
+      if c.no_cache_cost_usd > 0.0 { format!("{} without cache, {saved}% saved", fmt_usd(c.no_cache_cost_usd)) } else { "API-equivalent".into() },
+    ),
+  ];
+  let mut panes: Vec<(&PaneV, &Ws, &PaneCache)> =
+    s.workspaces.iter().flat_map(|w| w.panes.iter().filter_map(move |p| p.cache.as_ref().filter(|c| c.requests > 0).map(|c| (p, w, c)))).collect();
+  panes.sort_by(|a, b| b.2.cost_usd.total_cmp(&a.2.cost_usd));
+  let mut rows: Vec<UsageRow> = panes
+    .iter()
+    .map(|(p, w, c)| UsageRow {
+      name: pane_name(p),
+      muted: format!("{} · {}", p.id, w.name),
+      warnings: c.warnings,
+      cells: [
+        c.requests.to_string(),
+        format!("{}%", (c.hit_rate * 100.0).round()),
+        fmt_tok(c.cache_read),
+        fmt_tok(c.cache_write),
+        fmt_tok(c.uncached_input),
+        fmt_tok(c.output),
+        fmt_usd(c.cost_usd),
+      ],
+    })
+    .collect();
+  let sum = |f: fn(&PaneCache) -> u64| panes.iter().map(|(_, _, c)| f(c)).sum::<u64>();
+  let gone_req = c.requests.saturating_sub(sum(|c| c.requests));
+  if gone_req > 0 {
+    let (r, w, u, o) = (
+      c.cache_read.saturating_sub(sum(|c| c.cache_read)),
+      c.cache_write.saturating_sub(sum(|c| c.cache_write)),
+      c.uncached_input.saturating_sub(sum(|c| c.uncached_input)),
+      c.output.saturating_sub(sum(|c| c.output)),
+    );
+    let cost = c.cost_usd - panes.iter().map(|(_, _, c)| c.cost_usd).sum::<f64>();
+    let gp = r + w + u;
+    rows.push(UsageRow {
+      name: String::new(),
+      muted: "Closed panes".into(),
+      warnings: 0,
+      cells: [gone_req.to_string(), if gp > 0 { format!("{}%", pct(r, gp)) } else { "-".into() }, fmt_tok(r), fmt_tok(w), fmt_tok(u), fmt_tok(o), fmt_usd(cost.max(0.0))],
+    });
+  }
+  let total = (!rows.is_empty()).then(|| {
+    [c.requests.to_string(), format!("{hit}%"), fmt_tok(c.cache_read), fmt_tok(c.cache_write), fmt_tok(c.uncached_input), fmt_tok(c.output), fmt_usd(c.cost_usd)]
+  });
+  Usage { sub, cards, rows, total }
+}
+
 /// Splits a typed command like a shell would, keeping quoted parts whole.
 pub fn split_command(s: &str) -> Vec<String> {
   crate::hub::split_command(s)
@@ -267,6 +352,27 @@ mod tests {
     assert_eq!(s.attention_count(), 1);
     assert_eq!(s.usage_meta(), "98% cached");
     assert_eq!(w.panes[0].status["phase"].value, "testing");
+  }
+
+  #[test]
+  fn usage_report() {
+    let v = serde_json::json!({
+      "proxy_url": "http://127.0.0.1:1",
+      "cache": {"cache_read": 900, "cache_write": 50, "uncached_input": 50, "output": 30, "requests": 5, "cost_usd": 0.5, "no_cache_cost_usd": 2.0},
+      "workspaces": [{"id": "w1", "name": "ws1", "panes": [
+        {"id": "p1", "agent": "claude", "cache": {"requests": 3, "hit_rate": 0.9, "cost_usd": 0.4, "cache_read": 800, "warnings": 1}},
+        {"id": "p2", "display": "bash"}]}],
+    });
+    let u = usage(&serde_json::from_value(v).unwrap());
+    assert_eq!(u.sub, "All panes since YMUX started · 5 requests");
+    assert_eq!(u.cards[0], ("Cache read", "900".to_string(), "90% of input".to_string()));
+    assert_eq!(u.cards[3].2, "$2.00 without cache, 75% saved");
+    assert_eq!(u.rows.len(), 2, "the pane with requests, then closed panes");
+    assert_eq!((u.rows[0].name.as_str(), u.rows[0].warnings), ("Claude Code", 1));
+    assert_eq!(u.rows[1].muted, "Closed panes");
+    assert_eq!(u.rows[1].cells[0], "2");
+    assert_eq!(u.total.unwrap()[1], "90%");
+    assert_eq!(usage(&UiState::default()).sub, "The cache proxy is off");
   }
 
   #[test]
