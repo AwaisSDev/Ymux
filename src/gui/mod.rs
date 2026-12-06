@@ -1,10 +1,12 @@
 //! `ymux` with no subcommand: the native desktop window, drawn with Rune.
 //!
 //! The window runs in the same process as the hub and calls it directly. A
-//! task per pane watches the pane's output and wakes the window; `poll`
-//! then re-reads that pane's screen. The hub's `ui_state()` snapshot (the
+//! task per pane feeds the pane's output to the window's own emulator for it
+//! (emu.rs, which reflows on resize) and wakes the window; `poll` then
+//! re-reads that screen. The hub's `ui_state()` snapshot (the
 //! same one the web UI used) drives the sidebar, top bar and pane headers.
 
+pub mod emu;
 pub mod glyphs;
 pub mod grid;
 pub mod icons;
@@ -25,7 +27,8 @@ use rune::{App, AppSpec, KeyEvent, Tx, Waker};
 use serde_json::Value;
 
 use crate::gui::grid::{Selection, Snapshot, TermPalette};
-use crate::gui::input::{ModeScanner, Shortcut};
+use crate::gui::emu::Emu;
+use crate::gui::input::Shortcut;
 use crate::gui::model::UiState;
 use crate::gui::term_view::Metrics;
 use crate::hub::{Hub, NewPane};
@@ -46,7 +49,7 @@ pub struct Term {
   pub wheel: f32,
   pub rows: term_view::RowCache,
   dirty: Arc<AtomicBool>,
-  modes: Arc<Mutex<ModeScanner>>,
+  emu: Arc<Mutex<Emu>>,
   task: tokio::task::JoinHandle<()>,
 }
 
@@ -246,6 +249,8 @@ impl Gui {
       t.size = (rows, cols);
       if let Some(p) = self.hub.pane(id) {
         p.resize(rows, cols);
+        let (rows, cols) = p.size();
+        t.emu.lock().unwrap().resize(rows, cols);
       }
       t.dirty.store(true, Ordering::Relaxed);
       self.wake();
@@ -254,33 +259,48 @@ impl Gui {
 
   fn watch(&self, id: &str) -> Option<Term> {
     let pane = self.hub.pane(id)?;
+    let size = pane.size();
     let dirty = Arc::new(AtomicBool::new(true));
-    let modes = Arc::new(Mutex::new(ModeScanner::default()));
-    let (d, m, w) = (dirty.clone(), modes.clone(), self.waker.clone());
+    let emu = Arc::new(Mutex::new(Emu::new(size.0, size.1)));
+    let (d, e, w) = (dirty.clone(), emu.clone(), self.waker.clone());
     let task = self.rt.spawn(async move {
-      loop {
-        let (replay, mut rx) = pane.attach();
-        m.lock().unwrap().feed(&replay);
-        loop {
-          match rx.recv().await {
-            Ok(b) => {
-              m.lock().unwrap().feed(&b);
-              // Wake once per burst: the next frame reads everything.
-              if !d.swap(true, Ordering::AcqRel) {
-                if let Some(w) = &w {
-                  w();
-                }
-              }
-            }
-            Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => break,
-            Err(_) => return,
+      // Once per burst: the next frame reads everything.
+      let wake = || {
+        if !d.swap(true, Ordering::AcqRel) {
+          if let Some(w) = &w {
+            w();
           }
         }
-        d.store(true, Ordering::Release);
+      };
+      loop {
+        // From the start (or the pane's screen, past its replay log), into
+        // a fresh emulator at the size the window last gave it.
+        let (replay, mut rx) = pane.attach();
+        {
+          let mut e = e.lock().unwrap();
+          let (rows, cols) = e.size();
+          *e = Emu::new(rows, cols);
+          e.feed(&replay);
+        }
+        wake();
+        loop {
+          let deadline = e.lock().unwrap().sync_deadline();
+          let got = match deadline {
+            Some(t) => tokio::time::timeout_at(tokio::time::Instant::from_std(t), rx.recv()).await.ok(),
+            None => Some(rx.recv().await),
+          };
+          match got {
+            // A synchronized update that never ended: draw it now.
+            None => e.lock().unwrap().end_sync(),
+            Some(Ok(b)) => e.lock().unwrap().feed(&b),
+            Some(Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => break,
+            Some(Err(_)) => return,
+          }
+          wake();
+        }
       }
     });
-    let size = self.hub.pane(id).map(|p| p.size()).unwrap_or((0, 0));
-    Some(Term { snap: Snapshot::default(), offset: 0, sel: None, size, wheel: 0.0, rows: Default::default(), dirty, modes, task })
+    Some(Term { snap: Snapshot::default(), offset: 0, sel: None, size, wheel: 0.0, rows: Default::default(), dirty, emu, task })
   }
 
   /// Re-reads the hub's snapshot; true when anything changed.
@@ -325,7 +345,7 @@ impl Gui {
     for (id, on) in [(self.focus_pane.clone(), false), (now.clone(), true)] {
       if let Some(id) = id {
         if let (Some(t), Some(p)) = (self.terms.get(&id), self.hub.pane(&id)) {
-          if t.modes.lock().unwrap().focus_reports {
+          if t.emu.lock().unwrap().focus_reports() {
             let _ = p.write_input(input::focus_report(on));
           }
         }
@@ -342,8 +362,13 @@ impl Gui {
       }
       let Some(p) = self.hub.pane(id) else { continue };
       let snap = {
-        let mut term = p.term.lock().unwrap();
-        grid::snapshot(term.screen_mut(), t.offset, &self.pal)
+        let mut e = t.emu.lock().unwrap();
+        // Follow the pane if something else resized it.
+        let (rows, cols) = p.size();
+        if (rows, cols) != e.size() && rows > 0 && cols > 0 {
+          e.resize(rows, cols);
+        }
+        e.snapshot(t.offset, &self.pal)
       };
       t.offset = snap.offset;
       if snap != t.snap {

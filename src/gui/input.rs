@@ -189,56 +189,6 @@ pub fn focus_report(focused: bool) -> &'static [u8] {
   if focused { b"\x1b[I" } else { b"\x1b[O" }
 }
 
-/// Watches a pane's raw output for the modes vt100 does not track: focus
-/// reporting (`?1004`). Sequences split across reads are carried over.
-#[derive(Default, Debug)]
-pub struct ModeScanner {
-  tail: Vec<u8>,
-  pub focus_reports: bool,
-}
-
-impl ModeScanner {
-  pub fn feed(&mut self, bytes: &[u8]) {
-    let mut buf = std::mem::take(&mut self.tail);
-    buf.extend_from_slice(bytes);
-    let mut i = 0;
-    while let Some(p) = find(&buf[i..], b"\x1b[?") {
-      let start = i + p + 3;
-      let mut j = start;
-      while j < buf.len() && (buf[j].is_ascii_digit() || buf[j] == b';') {
-        j += 1;
-      }
-      if j == buf.len() {
-        // Unfinished: keep it for the next read (bounded).
-        if buf.len() - (i + p) < 64 {
-          self.tail = buf[i + p..].to_vec();
-        }
-        return;
-      }
-      let on = match buf[j] {
-        b'h' => Some(true),
-        b'l' => Some(false),
-        _ => None,
-      };
-      if let Some(on) = on {
-        if std::str::from_utf8(&buf[start..j]).unwrap_or("").split(';').any(|x| x == "1004") {
-          self.focus_reports = on;
-        }
-      }
-      i = j;
-    }
-    // A lone ESC or "ESC [" at the very end may start a sequence.
-    let keep = buf.len().saturating_sub(2);
-    if let Some(p) = buf[keep..].iter().position(|&b| b == 0x1b) {
-      self.tail = buf[keep + p..].to_vec();
-    }
-  }
-}
-
-fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
-  hay.windows(needle.len()).position(|w| w == needle)
-}
-
 /// A wheel step for a program that asked for mouse reports, at a cell
 /// (0-based). SGR encoding when the program asked for it, else X10.
 pub fn mouse_wheel(up: bool, row: u16, col: u16, sgr: bool) -> Vec<u8> {
@@ -365,21 +315,6 @@ mod tests {
     assert_eq!(e(ev(Key::Text("日本".into()), |_| ())), Some("日本".as_bytes().to_vec()));
     assert_eq!(e(ev(Key::Text("@".into()), |m| { ctrl(m); m.alt = true })), Some(b"@".to_vec()), "AltGr");
     assert_eq!(e(ev(Key::Media(rune::MediaKey::PlayPause), |_| ())), None);
-  }
-
-  #[test]
-  fn focus_mode_scanner() {
-    let mut s = ModeScanner::default();
-    s.feed(b"hello\x1b[?1004h");
-    assert!(s.focus_reports);
-    s.feed(b"\x1b[?25;10");
-    s.feed(b"04l rest");
-    assert!(!s.focus_reports, "split across reads");
-    s.feed(b"\x1b");
-    s.feed(b"[?1004h");
-    assert!(s.focus_reports);
-    s.feed(b"\x1b[?2004l");
-    assert!(s.focus_reports);
   }
 
   #[test]

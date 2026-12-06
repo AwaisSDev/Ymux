@@ -1,5 +1,5 @@
 //! A pane's screen as the window draws it: resolved colours, attributes and
-//! the cursor, taken from the pane's vt100 emulator under its lock, plus how
+//! the cursor, taken from the window's emulator for the pane (emu.rs), plus how
 //! one line splits into background spans, text runs, drawn glyphs and
 //! underlines. Nothing here depends on Rune, so it is unit tested directly.
 
@@ -34,14 +34,6 @@ impl TermPalette {
         let v = 8 + (i - 232) * 10;
         [v, v, v]
       }
-    }
-  }
-
-  fn resolve(&self, c: vt100::Color, default: Rgb) -> Rgb {
-    match c {
-      vt100::Color::Default => default,
-      vt100::Color::Idx(i) => self.indexed(i),
-      vt100::Color::Rgb(r, g, b) => [r, g, b],
     }
   }
 }
@@ -115,115 +107,6 @@ pub struct Snapshot {
   pub mouse_release: bool,
   /// It wants motion while a button is held (button- or any-motion mode).
   pub mouse_motion: bool,
-}
-
-/// The cursor the web UI used when a program asks for none: a blinking bar.
-const DEFAULT_CURSOR: (CursorShape, bool) = (CursorShape::Bar, true);
-
-fn cursor_shape(s: vt100::CursorStyle) -> (CursorShape, bool) {
-  use vt100::CursorStyle as C;
-  match s {
-    C::Default => DEFAULT_CURSOR,
-    C::BlinkBlock => (CursorShape::Block, true),
-    C::SteadyBlock => (CursorShape::Block, false),
-    C::BlinkUnderline => (CursorShape::Underline, true),
-    C::SteadyUnderline => (CursorShape::Underline, false),
-    C::BlinkVerticalBar => (CursorShape::Bar, true),
-    C::SteadyVerticalBar => (CursorShape::Bar, false),
-  }
-}
-
-/// Reads the screen `offset` lines back into the scrollback, leaving the
-/// emulator where it was. Bold draws the bright variant of the first eight
-/// colours (as xterm.js did), dim halves the colour toward the background,
-/// inverse swaps foreground and background.
-pub fn snapshot(screen: &mut vt100::Screen, offset: usize, pal: &TermPalette) -> Snapshot {
-  let saved = screen.scrollback();
-  screen.set_scrollback(offset);
-  let offset = screen.scrollback();
-  let (rows, cols) = screen.size();
-  let (rows, cols) = (rows.get(), cols.get());
-  let mut lines = Vec::with_capacity(rows as usize);
-  for r in 0..rows {
-    let mut line = Line { text: String::with_capacity(cols as usize), cells: Vec::with_capacity(cols as usize) };
-    for c in 0..cols {
-      let Some(cell) = screen.cell(r, c) else {
-        line.cells.push(Cell { start: line.text.len() as u32, len: 0, fg: pal.fg, bg: None, flags: 0 });
-        continue;
-      };
-      let mut fg_c = cell.fgcolor();
-      if cell.bold() {
-        if let vt100::Color::Idx(i @ 0..=7) = fg_c {
-          fg_c = vt100::Color::Idx(i + 8);
-        }
-      }
-      let mut fg = pal.resolve(fg_c, pal.fg);
-      let mut bg = match cell.bgcolor() {
-        vt100::Color::Default => None,
-        b => Some(pal.resolve(b, pal.bg)),
-      };
-      if cell.inverse() {
-        let new_bg = fg;
-        fg = bg.unwrap_or(pal.bg);
-        bg = Some(new_bg);
-      }
-      if cell.dim() {
-        let under = bg.unwrap_or(pal.bg);
-        fg = [0, 1, 2].map(|i| ((fg[i] as u16 + under[i] as u16) / 2) as u8);
-      }
-      let mut flags = 0;
-      if cell.bold() {
-        flags |= BOLD;
-      }
-      if cell.italic() {
-        flags |= ITALIC;
-      }
-      if cell.underline() {
-        flags |= UNDERLINE;
-      }
-      if cell.is_wide() {
-        flags |= WIDE;
-      }
-      if cell.is_wide_continuation() {
-        flags |= CONT;
-      }
-      let start = line.text.len() as u32;
-      let s = cell.contents();
-      // A cell holds one grapheme; cap pathological combining runs.
-      let s = if s.len() > 255 { &s[..s.char_indices().take_while(|(i, _)| *i < 250).last().map(|(i, ch)| i + ch.len_utf8()).unwrap_or(0)] } else { s };
-      line.text.push_str(s);
-      line.cells.push(Cell { start, len: s.len() as u8, fg, bg, flags });
-    }
-    lines.push(line);
-  }
-  let (cr, cc) = screen.cursor_position();
-  let cursor = (offset == 0 && !screen.hide_cursor() && cr < rows && cc < cols).then(|| {
-    let (shape, blink) = cursor_shape(screen.cursor_style());
-    let wide = lines.get(cr as usize).and_then(|l| l.cells.get(cc as usize)).is_some_and(|c| c.flags & WIDE != 0);
-    CursorDraw { row: cr, col: cc, shape, blink, wide }
-  });
-  let scrollback_len = if screen.alternate_screen() { 0 } else { screen.scrollback_len() };
-  use vt100::MouseProtocolMode as M;
-  let mode = screen.mouse_protocol_mode();
-  let mouse = mode != M::None;
-  let mouse_sgr = screen.mouse_protocol_encoding() == vt100::MouseProtocolEncoding::Sgr;
-  let snap = Snapshot {
-    rows,
-    cols,
-    lines,
-    cursor,
-    offset,
-    scrollback_len,
-    alt_screen: screen.alternate_screen(),
-    app_cursor: screen.application_cursor(),
-    bracketed_paste: screen.bracketed_paste(),
-    mouse,
-    mouse_sgr,
-    mouse_release: matches!(mode, M::PressRelease | M::ButtonMotion | M::AnyMotion),
-    mouse_motion: matches!(mode, M::ButtonMotion | M::AnyMotion),
-  };
-  screen.set_scrollback(saved);
-  snap
 }
 
 /// Columns `[start, end)` of a row's line drawn in one style.
@@ -406,10 +289,10 @@ mod tests {
     }
   }
 
-  fn screen(bytes: &[u8], rows: u16, cols: u16) -> vt100::Parser {
-    let mut p = vt100::Parser::new(std::num::NonZeroU16::new(rows).unwrap(), std::num::NonZeroU16::new(cols).unwrap(), 100);
-    p.process(bytes);
-    p
+  fn screen(bytes: &[u8], rows: u16, cols: u16) -> crate::gui::emu::Emu {
+    let mut e = crate::gui::emu::Emu::new(rows, cols);
+    e.feed(bytes);
+    e
   }
 
   #[test]
@@ -425,8 +308,8 @@ mod tests {
 
   #[test]
   fn colours_and_attributes() {
-    let mut p = screen(b"\x1b[31mr\x1b[1;32mg\x1b[0;7mi\x1b[0;38;2;10;20;30;48;5;196mt\x1b[0;2;34md\x1b[0;3;4mu", 2, 10);
-    let s = snapshot(p.screen_mut(), 0, &pal());
+    let p = screen(b"\x1b[31mr\x1b[1;32mg\x1b[0;7mi\x1b[0;38;2;10;20;30;48;5;196mt\x1b[0;2;34md\x1b[0;3;4mu", 2, 10);
+    let s = p.snapshot(0, &pal());
     let c = &s.lines[0].cells;
     assert_eq!(c[0].fg, [2, 0, 0]);
     assert_eq!(c[1].fg, [0, 10, 0], "bold green draws bright green");
@@ -440,31 +323,30 @@ mod tests {
   #[test]
   fn cursor_follows_the_program() {
     let mut p = screen(b"ab", 2, 10);
-    let s = snapshot(p.screen_mut(), 0, &pal());
+    let s = p.snapshot(0, &pal());
     assert_eq!(s.cursor, Some(CursorDraw { row: 0, col: 2, shape: CursorShape::Bar, blink: true, wide: false }));
-    p.process(b"\x1b[2 q");
-    assert_eq!(snapshot(p.screen_mut(), 0, &pal()).cursor.unwrap().shape, CursorShape::Block);
-    p.process(b"\x1b[?25l");
-    assert_eq!(snapshot(p.screen_mut(), 0, &pal()).cursor, None);
+    p.feed(b"\x1b[2 q");
+    assert_eq!(p.snapshot(0, &pal()).cursor.unwrap().shape, CursorShape::Block);
+    p.feed(b"\x1b[?25l");
+    assert_eq!(p.snapshot(0, &pal()).cursor, None);
   }
 
   #[test]
   fn scrollback_snapshot_leaves_the_screen_live() {
-    let mut p = screen(b"1\r\n2\r\n3\r\n4\r\n5", 2, 10);
-    let s = snapshot(p.screen_mut(), 2, &pal());
+    let p = screen(b"1\r\n2\r\n3\r\n4\r\n5", 2, 10);
+    let s = p.snapshot(2, &pal());
     assert_eq!(s.offset, 2);
     assert_eq!(s.scrollback_len, 3);
     assert_eq!(s.lines[0].text.trim(), "2");
     assert_eq!(s.cursor, None, "no cursor while scrolled back");
-    assert_eq!(p.screen().scrollback(), 0);
-    let s = snapshot(p.screen_mut(), 99, &pal());
+    let s = p.snapshot(99, &pal());
     assert_eq!(s.offset, 3, "clamped to the scrollback");
   }
 
   #[test]
   fn ascii_is_the_line_others_are_pinned() {
-    let mut p = screen("ab c\x1b[31mde\x1b[0m 中x▐▛█ é".as_bytes(), 1, 20);
-    let s = snapshot(p.screen_mut(), 0, &pal());
+    let p = screen("ab c\x1b[31mde\x1b[0m 中x▐▛█ é".as_bytes(), 1, 20);
+    let s = p.snapshot(0, &pal());
     let parts = line_parts(&s.lines[0]);
     assert_eq!(parts.text.chars().count(), 20, "one character per column");
     assert_eq!(&parts.text[..10], "ab cde   x");
@@ -479,8 +361,8 @@ mod tests {
 
   #[test]
   fn backgrounds_and_underlines_merge() {
-    let mut p = screen(b"\x1b[41mabc\x1b[42md\x1b[0m e\x1b[4mfg\x1b[0m", 1, 10);
-    let s = snapshot(p.screen_mut(), 0, &pal());
+    let p = screen(b"\x1b[41mabc\x1b[42md\x1b[0m e\x1b[4mfg\x1b[0m", 1, 10);
+    let s = p.snapshot(0, &pal());
     let parts = line_parts(&s.lines[0]);
     assert_eq!(parts.bgs, vec![(0, 3, [2, 0, 0]), (3, 4, [0, 2, 0])]);
     assert_eq!(parts.underlines, vec![(6, 8, [228, 228, 228])]);
@@ -488,8 +370,8 @@ mod tests {
 
   #[test]
   fn selection_text_and_words() {
-    let mut p = screen(b"hello world  \r\nsecond line", 2, 13);
-    let s = snapshot(p.screen_mut(), 0, &pal());
+    let p = screen(b"hello world  \r\nsecond line", 2, 13);
+    let s = p.snapshot(0, &pal());
     let sel = Selection { anchor: (1, 5), head: (0, 6) };
     assert_eq!(sel.cols(0, 13), Some((6, 13)));
     assert_eq!(sel.cols(1, 13), Some((0, 6)));
@@ -500,8 +382,8 @@ mod tests {
 
   #[test]
   fn wide_chars_copy_once() {
-    let mut p = screen("a中b".as_bytes(), 1, 6);
-    let s = snapshot(p.screen_mut(), 0, &pal());
+    let p = screen("a中b".as_bytes(), 1, 6);
+    let s = p.snapshot(0, &pal());
     assert_eq!(s.lines[0].cells[1].flags & WIDE, WIDE);
     assert_eq!(s.lines[0].cells[2].flags & CONT, CONT);
     assert_eq!(Selection { anchor: (0, 0), head: (0, 5) }.text(&s), "a中b");
