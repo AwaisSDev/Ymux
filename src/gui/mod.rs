@@ -398,6 +398,10 @@ impl Gui {
         self.toast(n["title"].as_str().unwrap_or(""), n["body"].as_str().unwrap_or(""), pane, false);
         true
       }
+      Some("ui.error") => {
+        self.toast("Couldn't do that", ev["message"].as_str().unwrap_or(""), None, true);
+        true
+      }
       Some("cache.warning") => {
         self.toast("Prompt cache miss", ev["message"].as_str().unwrap_or(""), ev["pane"].as_str().map(str::to_string), true);
         true
@@ -430,14 +434,29 @@ impl Gui {
   // ----- actions (the web UI's) -----
 
   pub fn call(&mut self, method: &str, params: Value) {
+    self.call_inner(method, params, None);
+  }
+
+  /// `call`, then a toast saying it worked.
+  pub fn call_then(&mut self, method: &str, params: Value, done: (&str, &str)) {
+    self.call_inner(method, params, Some((done.0.to_string(), done.1.to_string())));
+  }
+
+  fn call_inner(&mut self, method: &str, params: Value, done: Option<(String, String)>) {
     let hub = self.hub.clone();
     let tx = self.events_tx.clone();
     let w = self.waker.clone();
     let method = method.to_string();
     self.rt.spawn(async move {
-      if let Err(e) = hub.call(&method, &params, None).await {
-        let _ = tx.send(serde_json::json!({"type": "ui.error", "message": format!("{e:#}")}));
-        let _ = tx.send(serde_json::json!({"type": "notification", "notification": {"title": "Couldn't do that", "body": format!("{e:#}")}}));
+      match hub.call(&method, &params, None).await {
+        Err(e) => {
+          let _ = tx.send(serde_json::json!({"type": "ui.error", "message": format!("{e:#}")}));
+        }
+        Ok(_) => {
+          if let Some((title, body)) = done {
+            let _ = tx.send(serde_json::json!({"type": "notification", "notification": {"title": title, "body": body}}));
+          }
+        }
       }
       if let Some(w) = w {
         w();
@@ -607,7 +626,7 @@ impl Gui {
       Shortcut::SplitRight => self.new_pane(vec![], None, Some(Split::Right), None),
       Shortcut::SplitDown => self.new_pane(vec![], None, Some(Split::Down), None),
       Shortcut::NewWorkspace => self.new_workspace(),
-      Shortcut::Browser => self.open_palette_with(false, "http://localhost:3000"),
+      Shortcut::Browser => self.ask(view::palette::Ask::Url),
       Shortcut::ClosePane => {
         if let Some(f) = self.active_focus() {
           self.close_pane(&f);
@@ -637,13 +656,70 @@ impl Gui {
   }
 
   pub fn open_palette(&mut self, agents: bool) {
-    self.open_palette_with(agents, "");
+    self.usage = false;
+    self.palette = Some(view::palette::Palette::new(agents, ""));
+    self.sync_focus();
   }
 
-  pub fn open_palette_with(&mut self, agents: bool, query: &str) {
+  /// The palette asking for a command, a URL, a name or a confirmation.
+  pub fn ask(&mut self, ask: view::palette::Ask) {
+    use view::palette::Ask;
+    let focus = self.active_focus();
+    let (ask, value) = match ask {
+      Ask::RenamePane(_) => {
+        let Some(p) = focus.as_deref().and_then(|f| self.ui.pane(f)) else { return };
+        (Ask::RenamePane(p.id.clone()), model::pane_name(p))
+      }
+      Ask::RenameWorkspace(_) => {
+        let Some(w) = self.ui.active_ws() else { return };
+        (Ask::RenameWorkspace(w.id.clone()), w.name.clone())
+      }
+      Ask::Url => (Ask::Url, "http://localhost:3000".to_string()),
+      a => (a, String::new()),
+    };
     self.usage = false;
-    self.palette = Some(view::palette::Palette::new(agents, query));
+    self.palette = Some(view::palette::Palette::ask(ask, &value));
     self.sync_focus();
+  }
+
+  pub fn close_overlays(&mut self) {
+    self.palette = None;
+    self.usage = false;
+    self.refocus();
+  }
+
+  /// Keyboard focus back on the terminal (and its focus-in report).
+  pub fn refocus(&mut self) {
+    self.sync_focus();
+  }
+
+  pub fn run_action(&mut self, a: view::palette::Action, tx: &mut Tx) {
+    use view::palette::{Action, Ask};
+    match a {
+      Action::NewPane(cmd, split) => self.new_pane(cmd, None, Some(split), None),
+      Action::NewWorkspace => self.new_workspace(),
+      Action::OpenUrl(u) => self.open_browser(&u, tx),
+      Action::Ask(k) => self.ask(k),
+      Action::Jump => self.jump_to_attention(),
+      Action::Usage => self.open_usage(),
+      Action::Zoom => self.zoomed = !self.zoomed,
+      Action::ClosePane => {
+        if let Some(f) = self.active_focus() {
+          self.close_pane(&f);
+        }
+      }
+      Action::ToggleSidebar => self.toggle_sidebar(),
+      Action::Theme => self.set_dark(!self.dark),
+      Action::FontBigger => self.set_font_size(self.font_size + 1.0),
+      Action::FontSmaller => self.set_font_size(self.font_size - 1.0),
+      Action::FontReset => self.set_font_size(theme::FONT_DEFAULT),
+      Action::Cache(params, done) => self.call_then("cache.config", params, ("Prompt cache", done)),
+      Action::Rename(Ask::RenamePane(id), name) => self.call("pane.rename", serde_json::json!({"pane": id, "name": name})),
+      Action::Rename(Ask::RenameWorkspace(id), name) => self.call("workspace.rename", serde_json::json!({"workspace": id, "name": name})),
+      Action::Rename(..) | Action::Cancel => {}
+      Action::Quit => tx.quit(),
+    }
+    self.refocus();
   }
 
   fn on_key(&mut self, ev: &KeyEvent, tx: &mut Tx) -> bool {

@@ -63,6 +63,7 @@ pub fn sidebar(s: &Gui, ui: &Ui) -> El {
     .child(nav_row(ui, &icons::BELL, "Needs you", (attn > 0).then(|| count(ui, attn))).on_press(|s: &mut Gui| s.jump_to_attention()))
     .child(
       nav_row(ui, &icons::CACHE, "Usage", (!usage.is_empty()).then(|| text(usage).font(ui_font(12.0, 400.0)).color(ui.text3).nowrap()))
+        .key("nav-usage")
         .help("Tokens and cost for every pane")
         .on_press(|s: &mut Gui| s.open_usage()),
     );

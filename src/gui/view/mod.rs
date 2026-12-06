@@ -5,6 +5,7 @@
 pub mod palette;
 mod sidebar;
 mod topbar;
+mod usage;
 
 use rune::{Cursor, Cx, El, Icon, KeyEvent, Tx, col, el, icon, row, text};
 
@@ -47,6 +48,11 @@ pub fn root(s: &Gui, cx: &mut Cx<Gui>) -> El {
   r = r.child(main);
   if !s.toasts.is_empty() {
     r = r.child(toasts(s, &ui, cx));
+  }
+  if s.palette.is_some() {
+    r = r.child(palette::view(s, &ui, cx));
+  } else if s.usage {
+    r = r.child(usage::view(s, &ui, cx));
   }
   r
 }
@@ -399,7 +405,7 @@ fn toasts(s: &Gui, ui: &Ui, cx: &mut Cx<Gui>) -> El {
 pub fn overlay_key(s: &mut Gui, ev: &KeyEvent, tx: &mut Tx) -> bool {
   if s.usage {
     if matches!(ev.key, rune::Key::Escape) {
-      s.usage = false;
+      s.close_overlays();
       return true;
     }
     return false;
