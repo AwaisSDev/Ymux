@@ -94,6 +94,9 @@ pub struct Gui {
   pub folded: std::collections::HashSet<String>,
   pub palette: Option<view::palette::Palette>,
   pub usage: bool,
+  /// The Usage dialog's period, and the history read for it (with when).
+  pub usage_period: model::Period,
+  pub history: Option<(model::Period, crate::history::Report, f64)>,
   /// A split divider being dragged: (workspace, path, ratio).
   pub drag_ratio: Option<(String, String, f32)>,
   drag_until: f64,
@@ -145,6 +148,8 @@ impl Gui {
       folded: Default::default(),
       palette: None,
       usage: false,
+      usage_period: model::Period::Run,
+      history: None,
       drag_ratio: None,
       drag_until: 0.0,
       font_wheel: 0.0,
@@ -390,6 +395,9 @@ impl Gui {
       self.start_first();
     }
     changed |= self.snapshot_dirty();
+    if self.usage {
+      changed |= self.refresh_history(false);
+    }
     let title = self.ui.active_ws().map(|w| format!("{} · YMUX", w.name)).unwrap_or_else(|| "YMUX".into());
     if title != self.title {
       tx.set_title(title.clone());
@@ -673,7 +681,27 @@ impl Gui {
   pub fn open_usage(&mut self) {
     self.palette = None;
     self.usage = true;
+    self.history = None;
     self.sync_focus();
+  }
+
+  pub fn set_usage_period(&mut self, p: model::Period) {
+    self.usage_period = p;
+    self.refresh_history(true);
+  }
+
+  /// Reads the history for the dialog's period: now when `force`, else
+  /// every 2 s while it is open (other sessions write to it too).
+  fn refresh_history(&mut self, force: bool) -> bool {
+    let Some(days) = self.usage_period.days() else { return false };
+    let fresh = self.history.as_ref().is_some_and(|(p, _, at)| *p == self.usage_period && self.now - at < 2.0);
+    if fresh && !force {
+      return false;
+    }
+    let rep = self.hub.history.report(days);
+    let changed = self.history.as_ref().is_none_or(|(p, r, _)| *p != self.usage_period || *r != rep);
+    self.history = Some((self.usage_period, rep, self.now));
+    changed
   }
 
   pub fn open_palette(&mut self, agents: bool) {
