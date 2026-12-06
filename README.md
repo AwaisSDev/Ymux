@@ -21,6 +21,8 @@ On GitHub Pages: Settings → Pages → deploy from branch `website`, folder `/`
 - `api/dl.js`: the download buttons go through here, so each click is counted before the redirect to GitHub.
 - `api/stats.js`: the numbers behind `/admin`, only with the admin password (env var `pass`).
 - `admin.html`: the dashboard at `/admin`.
+- `install.sh`: the macOS/Linux one-line installer (`curl -fsSL https://ymux.site/install.sh | sh`).
+- `privacy.html`: the privacy policy at `/privacy` (also the Microsoft Store listing's privacy URL).
 
 Setup in Vercel:
 1. Storage → Create → **Upstash for Redis** (free) → connect it to this project. It adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.

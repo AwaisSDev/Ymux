@@ -585,10 +585,10 @@ section[id] { scroll-margin-top: 88px; }
   </div>
   <div class="oses">
     <div class="os" data-os="Windows"><div class="os-top"><span class="os-ico"><img src="os-windows.png" width="56" height="56" alt=""></span></div><h3>Windows</h3><div class="file">ymux.exe · x64</div><p>Windows 10 and 11. Double-click to run, no installer.</p><a class="btn-line" href="/api/dl?os=windows">Download for Windows</a></div>
-    <div class="os" data-os="macOS"><div class="os-top"><span class="os-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span></div><h3>macOS</h3><div class="file">ymux-macos · Universal</div><p>Apple silicon and Intel Macs. Make it executable once, then open it.</p><a class="btn-line" href="/api/dl?os=macos">Download for macOS</a></div>
-    <div class="os" data-os="Linux"><div class="os-top"><span class="os-ico"><img src="os-linux.png" width="54" height="64" alt=""></span></div><h3>Linux</h3><div class="file">ymux-linux · x86_64</div><p>Make it executable and run it. Opens in Chrome or Chromium.</p><a class="btn-line" href="/api/dl?os=linux">Download for Linux</a></div>
+    <div class="os" data-os="macOS"><div class="os-top"><span class="os-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span></div><h3>macOS</h3><div class="file">ymux-macos · Universal</div><p>Apple silicon and Intel Macs. Easiest: the one-line install below.</p><a class="btn-line" href="/api/dl?os=macos">Download for macOS</a></div>
+    <div class="os" data-os="Linux"><div class="os-top"><span class="os-ico"><img src="os-linux.png" width="54" height="64" alt=""></span></div><h3>Linux</h3><div class="file">ymux-linux · x86_64</div><p>Use the one-line install below, or make it executable and run it.</p><a class="btn-line" href="/api/dl?os=linux">Download for Linux</a></div>
   </div>
-  <div class="srcline"><div class="srcbox"><code id="src-cmd"><span>$ </span>cargo install --git https://github.com/AwaisSDev/Ymux</code><small>Rust 1.85+</small><button type="button" class="copy" id="copy-src">Copy</button></div></div>
+  <div class="srcline"><div class="srcbox"><code id="src-cmd"><span>$ </span>curl -fsSL https://ymux.site/install.sh | sh</code><small>macOS &amp; Linux, no prompts</small><button type="button" class="copy" id="copy-src">Copy</button></div></div>
   <div class="obj stack" aria-hidden="true">
     <div class="card c2"><div class="bar"><b></b>Codex · migrations</div><pre>› drop users.legacy_id
 <span class="d">• Ran</span> rg "legacy_id" -n
@@ -608,9 +608,9 @@ section[id] { scroll-margin-top: 88px; }
     </div>
     <nav class="ft-col" aria-label="Product"><b>Product</b><a href="#features">Features</a><a href="#how">How it works</a><a href="#cache">Prompt cache</a><a href="#download">Download</a></nav>
     <nav class="ft-col" aria-label="Resources"><b>Resources</b><a href="https://github.com/AwaisSDev/Ymux#readme" target="_blank" rel="noopener">Documentation</a><a href="https://github.com/AwaisSDev/Ymux/releases" target="_blank" rel="noopener">Releases</a><a href="https://github.com/AwaisSDev/Ymux/tree/HEAD/skill/ymux" target="_blank" rel="noopener">Agent skill</a></nav>
-    <nav class="ft-col" aria-label="Project"><b>Project</b><a href="https://github.com/AwaisSDev/Ymux" target="_blank" rel="noopener">Source code</a><a href="https://github.com/AwaisSDev/Ymux/issues" target="_blank" rel="noopener">Report an issue</a><a href="https://github.com/AwaisSDev/Ymux/pulls" target="_blank" rel="noopener">Contribute</a></nav>
+    <nav class="ft-col" aria-label="Project"><b>Project</b><a href="https://github.com/AwaisSDev/Ymux" target="_blank" rel="noopener">Source code</a><a href="https://github.com/AwaisSDev/Ymux/issues" target="_blank" rel="noopener">Report an issue</a><a href="https://github.com/AwaisSDev/Ymux/pulls" target="_blank" rel="noopener">Contribute</a><a href="/privacy">Privacy</a></nav>
   </div>
-  <div class="ft-bot"><span>© 2026 YMUX · Open source under the MIT license</span></div>
+  <div class="ft-bot"><span>© 2026 Eris Labs · Open source under the MIT license · <a href="/privacy">Privacy</a></span></div>
   <div class="ft-word" aria-hidden="true">YMUX</div>
 </footer>
 
@@ -649,7 +649,7 @@ section[id] { scroll-margin-top: 88px; }
   cp.addEventListener("click", () => {
     const flash = (t) => { cp.textContent = t; setTimeout(() => (cp.textContent = "Copy"), 1400); };
     const select = () => { const r = document.createRange(); r.selectNodeContents(document.getElementById("src-cmd")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); flash("Selected"); };
-    try { navigator.clipboard.writeText("cargo install --git https://github.com/AwaisSDev/Ymux").then(() => flash("Copied"), select); } catch (e) { select(); }
+    try { navigator.clipboard.writeText("curl -fsSL https://ymux.site/install.sh | sh").then(() => flash("Copied"), select); } catch (e) { select(); }
   });
 })();
 </script>
