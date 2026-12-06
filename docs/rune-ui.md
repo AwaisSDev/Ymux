@@ -13,6 +13,7 @@ WebSocket, no browser. It replaced the browser UI (Edge/Chrome in app mode), whi
 | Hub → UI wake-ups | `AppSpec::setup` hands over a `Waker` (`Arc<dyn Fn() + Send + Sync>`); PTY output and hub events call it; `AppSpec::poll` takes snapshots |
 | Terminal backgrounds, block elements, box drawing, braille, cursor, selection, underlines | `canvas(Shape)` with `Shape::rect` (exact cell geometry, no gaps) |
 | Terminal glyphs | `text()` runs with `.absolute(col * cell_w, 0)`, one element per run of same-styled ASCII cells and one per wide/non-ASCII cell, so a fallback font can never shift the columns after it |
+| Terminal state | The window's own emulator per pane (`src/gui/emu.rs`, alacritty_terminal), fed the pane's output from `Pane::attach`; it reflows on resize. The pane's vt100 screen still serves the CLI and TUI |
 | Cell metrics | `rune::text::advance` / `measure` on Geist Mono |
 | Keys | `App::on_key_capture` (`KeyEvent { key: Key, mods: Mods }`) → `crossterm::KeyEvent` → `keys::encode` |
 | Paste | `El::on_paste` (Ctrl+V / Shift+Insert) → `Pane::paste` (bracketed when the program asked) |

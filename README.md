@@ -50,7 +50,7 @@ ymux setup                # optional: hooks in ~/.claude/settings.json + the ymu
 
 ### The app
 
-`ymux` opens a native window (built with [Rune](https://github.com/anomalyco/rune)) in the same process as the server: no browser and no local web server. Closing the window quits ymux. The terminals draw on the GPU in Geist Mono, with 16, 256 and true colours, wide characters and emoji, and block and box characters drawn as exact shapes.
+`ymux` opens a native window (built with [Rune](https://github.com/anomalyco/rune)) in the same process as the server: no browser and no local web server. Closing the window quits ymux. The terminals draw on the GPU in Geist Mono, with 16, 256 and true colours, wide characters and emoji, and block and box characters drawn as exact shapes. Text reflows when a pane changes width: long lines wrap when it gets narrower and join again when it gets wider, scrollback included.
 
 `ymux --no-window` starts without the window: it runs the server and the first pane headless, as `ymux server` does. A build without the `gui` feature opens the terminal UI instead.
 
@@ -206,7 +206,7 @@ cargo test
 - Unit tests: layout, OSC parsing, key encoding, hook output, settings merge, cache accounting, breakpoint placement, SSE parsing.
 - `tests/e2e.rs`: a real server and real panes driven through the CLI. Covers OSC notifications, messages, the Claude hook protocol, scrollback, parent links, and the proxy in front of a mock API (streamed and JSON responses, optimize mode, passthrough).
 - `tests/tui.rs`: the real TUI on a pty, driven by keys and checked through a vt100 screen.
-- `src/gui`: unit tests for the terminal grid, drawn glyphs, key and mouse encoding, the palette's commands and the usage report. The window itself was driven with Rune's headless scripts (typing, splits, divider drags, the palette, rename, mouse reports, notifications) and compared in screenshots, light and dark, with the browser UI it replaced.
+- `src/gui`: unit tests for the terminal grid, reflow, drawn glyphs, key and mouse encoding, the palette's commands and the usage report. The window itself was driven with Rune's headless scripts (typing, splits, divider drags, the palette, rename, mouse reports, notifications) and compared in screenshots, light and dark, with the browser UI it replaced.
 - `tests/windows_smoke.rs`: a named pipe plus a ConPTY `cmd.exe` pane. It runs in CI on `windows-latest`.
 
 ## Not done yet
@@ -214,7 +214,6 @@ cargo test
 - Panes live as long as the app (or TUI). There is no detach/attach like tmux yet.
 - Browser panes open in your browser rather than inside the window. Agents can't drive the browser yet; cmux can.
 - Gemini, OpenCode and others report state through escape sequences and output only. They have no native hook integration yet.
-- Text doesn't reflow when a pane gets narrower: lines already printed are cut at the new width (new output wraps correctly).
 - Desktop notifications post on Linux and from a bundled macOS app, not yet on Windows.
 - Not tested on a real Windows machine yet. It cross-compiles cleanly, and the Windows smoke test runs in CI.
 
@@ -232,4 +231,4 @@ Turn it off with `--no-telemetry`, or set `YMUX_NO_TELEMETRY=1` or `DO_NOT_TRACK
 
 ## License
 
-[MIT](LICENSE). Bundled third-party files keep their own licenses: ConPTY and OpenConsole in `vendor/conpty` (MIT, Microsoft), the Lucide icons in `assets/icons` (ISC), and the Geist Mono font in `assets/fonts` (SIL Open Font License).
+[MIT](LICENSE). Bundled third-party files keep their own licenses: ConPTY and OpenConsole in `vendor/conpty` (MIT, Microsoft), alacritty_terminal for the window's terminals (Apache-2.0, a Cargo dependency), the Lucide icons in `assets/icons` (ISC), and the Geist Mono font in `assets/fonts` (SIL Open Font License).
