@@ -130,6 +130,31 @@ impl UiState {
 }
 
 impl Node {
+  /// The ratio of the split at `path`.
+  pub fn ratio_at(&self, path: &str) -> Option<f32> {
+    match self {
+      Node::Leaf { .. } => None,
+      Node::Split { ratio, path: p, a, b, .. } => {
+        if p == path {
+          Some(*ratio)
+        } else {
+          a.ratio_at(path).or_else(|| b.ratio_at(path))
+        }
+      }
+    }
+  }
+
+  pub fn set_ratio(&mut self, path: &str, r: f32) {
+    if let Node::Split { ratio, path: p, a, b, .. } = self {
+      if p == path {
+        *ratio = r;
+      } else {
+        a.set_ratio(path, r);
+        b.set_ratio(path, r);
+      }
+    }
+  }
+
   pub fn panes(&self) -> Vec<String> {
     match self {
       Node::Leaf { pane } => vec![pane.clone()],
@@ -232,6 +257,11 @@ mod tests {
     let s: UiState = serde_json::from_value(v).unwrap();
     let w = s.active_ws().unwrap();
     assert_eq!(w.layout.as_ref().unwrap().panes(), vec!["p1", "p2"]);
+    let mut l = w.layout.clone().unwrap();
+    assert_eq!(l.ratio_at(""), Some(0.5));
+    l.set_ratio("", 0.3);
+    assert_eq!(l.ratio_at(""), Some(0.3));
+    assert_eq!(l.ratio_at("a"), None);
     assert_eq!(pane_name(&w.panes[0]), "Claude Code");
     assert_eq!(pane_name(&w.panes[1]), "tests");
     assert_eq!(s.attention_count(), 1);
