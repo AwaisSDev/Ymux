@@ -86,12 +86,15 @@ struct PaneCache {
 }
 
 pub type WarningSink = Arc<dyn Fn(&str, &str) + Send + Sync>;
+/// Hears every response: pane, model, its usage, and whether it was a keep-alive.
+pub type UsageSink = Arc<dyn Fn(&str, &str, &Usage, bool) + Send + Sync>;
 
 pub struct CacheBook {
   cfg: Mutex<ProxyConfig>,
   panes: Mutex<HashMap<String, PaneCache>>,
   client: reqwest::Client,
   on_warning: Mutex<Option<WarningSink>>,
+  on_usage: Mutex<Option<UsageSink>>,
 }
 
 #[derive(Serialize, Debug, Clone)]
@@ -110,11 +113,15 @@ impl CacheBook {
       .pool_idle_timeout(Duration::from_secs(90))
       .build()
       .expect("http client");
-    Arc::new(CacheBook { cfg: Mutex::new(cfg), panes: Mutex::new(HashMap::new()), client, on_warning: Mutex::new(None) })
+    Arc::new(CacheBook { cfg: Mutex::new(cfg), panes: Mutex::new(HashMap::new()), client, on_warning: Mutex::new(None), on_usage: Mutex::new(None) })
   }
 
   pub fn set_warning_sink(&self, sink: WarningSink) {
     *self.on_warning.lock().unwrap() = Some(sink);
+  }
+
+  pub fn set_usage_sink(&self, sink: UsageSink) {
+    *self.on_usage.lock().unwrap() = Some(sink);
   }
 
   pub fn config(&self) -> ProxyConfig {
@@ -198,6 +205,9 @@ impl CacheBook {
 
   fn record(self: &Arc<Self>, pane: &str, model: &str, lineage: u64, u: &Usage, started: Instant, ttl: Duration, keepalive: bool) {
     let warning = self.with_pane(pane, |pc| pc.ledger.record(model, lineage, u, started, ttl, keepalive));
+    if let Some(sink) = self.on_usage.lock().unwrap().clone() {
+      sink(pane, model, u, keepalive);
+    }
     if let Some(w) = warning {
       if let Some(sink) = self.on_warning.lock().unwrap().clone() {
         sink(pane, &w);

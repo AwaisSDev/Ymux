@@ -302,6 +302,17 @@ fn proxy_measures_streams_and_optimizes_cache_unaware_bodies() {
   assert_eq!(mock.lock().unwrap().paths[4], "/v1/messages/count_tokens");
   let all = json_of(&s, &["cache"]);
   assert_eq!(all["panes"].as_array().unwrap().len(), 1);
+
+  // Every response is also kept on disk, by day, agent and model.
+  let h: Value = serde_json::from_str(&ok(&s, &["rpc", "usage.history", r#"{"days":7}"#])).unwrap();
+  assert_eq!(h["days"].as_array().unwrap().len(), 7);
+  assert_eq!(h["total"]["requests"], 4, "{h}");
+  assert_eq!(h["days"][6]["requests"], 4, "today is last");
+  assert_eq!(h["agents"][0]["name"], "shell");
+  assert_eq!(h["models"][0]["name"], "claude-sonnet-5-5");
+  assert!(h["total"]["saved_usd"].as_f64().unwrap() > 0.0, "{h}");
+  let files: Vec<_> = std::fs::read_dir(s.dir.join("usage")).unwrap().flatten().collect();
+  assert_eq!(files.len(), 1);
 }
 
 #[test]

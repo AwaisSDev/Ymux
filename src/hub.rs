@@ -91,6 +91,8 @@ pub struct Hub {
   pub cfg: HubConfig,
   state: Mutex<HubState>,
   pub cache: Arc<CacheBook>,
+  /// Every response the proxy saw, kept across runs.
+  pub history: Arc<crate::history::History>,
   events: broadcast::Sender<Value>,
   pub dirty: AtomicBool,
   /// Set when a notification should ring the outer terminal.
@@ -223,6 +225,7 @@ pub fn key_bytes(name: &str) -> Option<Vec<u8>> {
 
 impl Hub {
   pub fn new(cfg: HubConfig, cache: Arc<CacheBook>) -> Arc<Hub> {
+    let history = Arc::new(crate::history::History::new(&cfg.data_dir));
     let (events, _) = broadcast::channel(512);
     let hub = Arc::new_cyclic(|me| Hub {
       cfg,
@@ -241,12 +244,23 @@ impl Hub {
         gui_size: None,
       }),
       cache,
+      history,
       events,
       dirty: AtomicBool::new(true),
       ring: Mutex::new(Vec::new()),
       me: me.clone(),
     });
     let weak = Arc::downgrade(&hub);
+    hub.cache.set_usage_sink(Arc::new({
+      let weak = weak.clone();
+      move |pane: &str, model: &str, u: &crate::cache::usage::Usage, keepalive: bool| {
+        if let Some(h) = weak.upgrade() {
+          let agent = h.pane(pane).map(|p| p.meta.lock().unwrap().agent.label()).unwrap_or("other");
+          h.history.record(agent, model, u, keepalive);
+          h.dirty.store(true, Ordering::Relaxed);
+        }
+      }
+    }));
     hub.cache.set_warning_sink(Arc::new(move |pane: &str, w: &str| {
       if let Some(h) = weak.upgrade() {
         if let Some(p) = h.pane(pane) {
@@ -1382,6 +1396,11 @@ impl Hub {
         }
         None => Ok(json!({"proxy_url": self.cfg.proxy_url, "config": {"mode": self.cache.config().mode, "keepalive": self.cache.config().keepalive, "upstream": self.cache.config().upstream}, "panes": self.cache.views()})),
       },
+      "usage.history" => {
+        // days: a number of days ending today; leave it out for all time.
+        let days = p["days"].as_u64().map(|n| n.clamp(1, 3660) as usize);
+        Ok(self.history.report(days).to_json())
+      }
       "cache.config" => {
         let mode = match s("mode") {
           Some(m) => Some(Mode::parse(&m).ok_or_else(|| anyhow!("mode must be observe or optimize"))?),

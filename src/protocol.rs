@@ -79,5 +79,6 @@ pub const METHODS: &[(&str, &str)] = &[
   ("hook", "{pane, source, payload} agent hook event (Claude Code, Codex)"),
   ("cache.stats", "{pane?} prompt-cache usage seen by the proxy"),
   ("cache.config", "{pane?, mode?: observe|optimize, keepalive?} proxy behaviour"),
+  ("usage.history", "{days?} tokens, cache hit rate, cost and savings per day, agent and model, kept across runs"),
   ("events.subscribe", "stream notifications, messages and state changes"),
 ];
