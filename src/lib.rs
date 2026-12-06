@@ -12,6 +12,7 @@ pub mod conpty;
 pub mod control;
 #[cfg(feature = "gui")]
 pub mod gui;
+pub mod history;
 pub mod hooks;
 pub mod hub;
 pub mod ipc;
