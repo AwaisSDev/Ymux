@@ -948,6 +948,7 @@ pub fn run(server: &ServerOptions, first: Vec<String>) -> Result<()> {
   let rt = running.runtime.handle().clone();
   println!("{}", serde_json::json!({"ymux": "app", "socket": server.socket, "proxy_url": hub.cfg.proxy_url}));
   hide_own_console();
+  notify::register(&hub.cfg.data_dir);
   rune::text::add_font(theme::GEIST_MONO.to_vec());
   let mut spec = AppSpec::new("YMUX", (1440.0, 900.0), || unreachable!(), view::root);
   spec.min_size = Some((640.0, 420.0));

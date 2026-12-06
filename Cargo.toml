@@ -41,7 +41,7 @@ default = ["gui"]
 gui = ["dep:rune", "dep:rune-notify", "dep:alacritty_terminal"]
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_System_Console", "Win32_System_LibraryLoader"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_LibraryLoader", "Win32_Storage_Packaging_Appx"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "stream"] }
 
 [target.'cfg(not(windows))'.dependencies]

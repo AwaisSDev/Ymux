@@ -214,7 +214,7 @@ cargo test
 - Panes live as long as the app (or TUI). There is no detach/attach like tmux yet.
 - Browser panes open in your browser rather than inside the window. Agents can't drive the browser yet; cmux can.
 - Gemini, OpenCode and others report state through escape sequences and output only. They have no native hook integration yet.
-- Desktop notifications post on Linux and from a bundled macOS app, not yet on Windows.
+- Desktop notifications on Windows (toasts, under the MSIX package's identity or `YMUX.Desktop` for a plain ymux.exe) are built but untested on a real Windows machine.
 - Not tested on a real Windows machine yet. It cross-compiles cleanly, and the Windows smoke test runs in CI.
 
 ## Telemetry
