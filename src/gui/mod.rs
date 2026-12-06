@@ -1,0 +1,691 @@
+//! `ymux` with no subcommand: the native desktop window, drawn with Rune.
+//!
+//! The window runs in the same process as the hub and calls it directly. A
+//! task per pane watches the pane's output and wakes the window; `poll`
+//! then re-reads that pane's screen. The hub's `ui_state()` snapshot (the
+//! same one the web UI used) drives the sidebar, top bar and pane headers.
+
+pub mod glyphs;
+pub mod grid;
+pub mod input;
+pub mod model;
+pub mod term_view;
+pub mod theme;
+mod view;
+
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use anyhow::Result;
+use rune::{App, AppSpec, KeyEvent, Tx, Waker};
+use serde_json::Value;
+
+use crate::gui::grid::{Selection, Snapshot, TermPalette};
+use crate::gui::input::{ModeScanner, Shortcut};
+use crate::gui::model::UiState;
+use crate::gui::term_view::Metrics;
+use crate::hub::{Hub, NewPane};
+use crate::layout::Split;
+use crate::server::ServerOptions;
+
+pub const MAC: bool = cfg!(target_os = "macos");
+
+/// One pane's terminal as the window has it.
+pub struct Term {
+  pub snap: Snapshot,
+  /// Lines scrolled back.
+  pub offset: usize,
+  pub sel: Option<Selection>,
+  /// Size last sent to the pane.
+  pub size: (u16, u16),
+  /// Wheel travel not yet a whole line.
+  pub wheel: f32,
+  pub rows: term_view::RowCache,
+  dirty: Arc<AtomicBool>,
+  modes: Arc<Mutex<ModeScanner>>,
+  task: tokio::task::JoinHandle<()>,
+}
+
+impl Drop for Term {
+  fn drop(&mut self) {
+    self.task.abort();
+  }
+}
+
+pub struct Toast {
+  pub id: u64,
+  pub title: String,
+  pub body: String,
+  pub pane: Option<String>,
+  pub err: bool,
+  pub until: f64,
+}
+
+pub struct Gui {
+  pub hub: Arc<Hub>,
+  rt: tokio::runtime::Handle,
+  waker: Option<Waker>,
+  events: std::sync::mpsc::Receiver<Value>,
+  events_tx: std::sync::mpsc::Sender<Value>,
+  pub ui: UiState,
+  ui_json: String,
+  ui_at: f64,
+  pub terms: HashMap<String, Term>,
+  pub dark: bool,
+  pub pal: TermPalette,
+  pub font_size: f32,
+  pub metrics: Metrics,
+  scale: f32,
+  pub now: f64,
+  pub window_focused: bool,
+  /// The pane that last had keyboard focus, for focus in/out reports.
+  focus_pane: Option<String>,
+  first: Option<Vec<String>>,
+  pub sidebar: bool,
+  pub zoomed: bool,
+  pub toasts: Vec<Toast>,
+  next_toast: u64,
+  /// Workspaces folded in the sidebar.
+  pub folded: std::collections::HashSet<String>,
+  pub palette: Option<view::palette::Palette>,
+  pub usage: bool,
+  /// A split divider being dragged: (workspace, path, ratio).
+  pub drag_ratio: Option<(String, String, f32)>,
+  /// Rows and columns of a pane filling the stage (new panes start at it).
+  stage_size: (u16, u16),
+}
+
+fn prefs_path() -> std::path::PathBuf {
+  crate::hooks::data_dir().join("window.json")
+}
+
+impl Gui {
+  fn new(hub: Arc<Hub>, rt: tokio::runtime::Handle, first: Vec<String>) -> Gui {
+    let prefs: Value = std::fs::read(prefs_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let dark = prefs["theme"].as_str() != Some("light");
+    let font_size = prefs["font_size"].as_f64().map(|v| v as f32).unwrap_or(theme::FONT_DEFAULT).clamp(theme::FONT_MIN, theme::FONT_MAX);
+    let (events_tx, events) = std::sync::mpsc::channel();
+    Gui {
+      hub,
+      rt,
+      waker: None,
+      events,
+      events_tx,
+      ui: UiState::default(),
+      ui_json: String::new(),
+      ui_at: -1.0,
+      terms: HashMap::new(),
+      dark,
+      pal: theme::term(dark),
+      font_size,
+      metrics: Metrics::new(font_size, 1.0, font_size * term_view::ADVANCE_EM),
+      scale: 0.0,
+      now: 0.0,
+      window_focused: true,
+      focus_pane: None,
+      first: Some(first),
+      sidebar: prefs["sidebar"].as_bool().unwrap_or(true),
+      zoomed: false,
+      toasts: Vec::new(),
+      next_toast: 1,
+      folded: Default::default(),
+      palette: None,
+      usage: false,
+      drag_ratio: None,
+      stage_size: (0, 0),
+    }
+  }
+
+  fn save_prefs(&self) {
+    let v = serde_json::json!({"theme": if self.dark { "dark" } else { "light" }, "font_size": self.font_size, "sidebar": self.sidebar});
+    let _ = std::fs::create_dir_all(crate::hooks::data_dir());
+    let _ = std::fs::write(prefs_path(), v.to_string());
+  }
+
+  fn wake(&self) {
+    if let Some(w) = &self.waker {
+      w();
+    }
+  }
+
+  fn setup(&mut self, waker: Waker) {
+    self.waker = Some(waker.clone());
+    let hub = self.hub.clone();
+    let tx = self.events_tx.clone();
+    let w = waker.clone();
+    self.rt.spawn(async move {
+      let mut rx = hub.subscribe();
+      loop {
+        match rx.recv().await {
+          Ok(ev) => {
+            if tx.send(ev).is_err() {
+              break;
+            }
+            w();
+          }
+          Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+          Err(_) => break,
+        }
+      }
+    });
+    // States change with time too ("working" becomes "idle" when output
+    // stops), and the cursor blinks.
+    self.rt.spawn(async move {
+      let mut tick = tokio::time::interval(Duration::from_millis(265));
+      loop {
+        tick.tick().await;
+        waker();
+      }
+    });
+  }
+
+  pub fn active_focus(&self) -> Option<String> {
+    self.ui.active_ws().and_then(|w| w.focus.clone())
+  }
+
+  pub fn focused_term(&self) -> Option<&Term> {
+    self.terms.get(&self.active_focus()?)
+  }
+
+  /// Starts the first pane, sized to fill the stage.
+  fn start_first(&mut self) {
+    let Some(argv) = self.first.take() else { return };
+    if self.hub.workspace_count() == 0 {
+      if let Err(e) = self.hub.new_workspace(None, None, NewPane { argv, focus: true, proxy: true, ..Default::default() }, true) {
+        self.hub.notify(None, "could not start the first pane", &format!("{e:#}"));
+      }
+    }
+    self.ui_at = -1.0;
+  }
+
+  /// The stage (where panes go) is `w` × `h` points: a pane filling it is
+  /// the size new panes start at.
+  pub fn stage_laid_out(&mut self, w: f32, h: f32) {
+    let (rows, cols) = self.metrics.fit(w - view::TERM_PAD_X, h - view::PANE_HEAD - view::TERM_PAD_Y);
+    if (rows, cols) != self.stage_size {
+      self.stage_size = (rows, cols);
+      self.hub.set_gui_size(rows, cols);
+    }
+    if self.first.is_some() {
+      self.start_first();
+      self.wake();
+    }
+  }
+
+  /// A pane's terminal area is `w` × `h` points.
+  pub fn term_laid_out(&mut self, id: &str, w: f32, h: f32) {
+    let (rows, cols) = self.metrics.fit(w - view::TERM_PAD_X, h - view::TERM_PAD_Y);
+    let Some(t) = self.terms.get_mut(id) else { return };
+    if t.size != (rows, cols) {
+      t.size = (rows, cols);
+      if let Some(p) = self.hub.pane(id) {
+        p.resize(rows, cols);
+      }
+      t.dirty.store(true, Ordering::Relaxed);
+      self.wake();
+    }
+  }
+
+  fn watch(&self, id: &str) -> Option<Term> {
+    let pane = self.hub.pane(id)?;
+    let dirty = Arc::new(AtomicBool::new(true));
+    let modes = Arc::new(Mutex::new(ModeScanner::default()));
+    let (d, m, w) = (dirty.clone(), modes.clone(), self.waker.clone());
+    let task = self.rt.spawn(async move {
+      loop {
+        let (replay, mut rx) = pane.attach();
+        m.lock().unwrap().feed(&replay);
+        loop {
+          match rx.recv().await {
+            Ok(b) => {
+              m.lock().unwrap().feed(&b);
+              // Wake once per burst: the next frame reads everything.
+              if !d.swap(true, Ordering::AcqRel) {
+                if let Some(w) = &w {
+                  w();
+                }
+              }
+            }
+            Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => break,
+            Err(_) => return,
+          }
+        }
+        d.store(true, Ordering::Release);
+      }
+    });
+    let size = self.hub.pane(id).map(|p| p.size()).unwrap_or((0, 0));
+    Some(Term { snap: Snapshot::default(), offset: 0, sel: None, size, wheel: 0.0, rows: Default::default(), dirty, modes, task })
+  }
+
+  /// Re-reads the hub's snapshot; true when anything changed.
+  fn refresh_ui(&mut self) -> bool {
+    let v = self.hub.ui_state();
+    let s = v.to_string();
+    if s == self.ui_json {
+      return false;
+    }
+    self.ui_json = s;
+    self.ui = serde_json::from_value(v).unwrap_or_default();
+    let live: Vec<String> = self.ui.workspaces.iter().flat_map(|w| w.panes.iter().map(|p| p.id.clone())).collect();
+    self.terms.retain(|id, _| live.contains(id));
+    for id in live {
+      if !self.terms.contains_key(&id) {
+        if let Some(t) = self.watch(&id) {
+          self.terms.insert(id, t);
+        }
+      }
+    }
+    if self.zoomed && self.active_focus().is_none() {
+      self.zoomed = false;
+    }
+    self.sync_focus();
+    true
+  }
+
+  /// Focus in/out reports when keyboard focus moves between panes or the
+  /// window gains or loses focus.
+  fn sync_focus(&mut self) {
+    let now = if self.window_focused && self.palette.is_none() && !self.usage { self.active_focus() } else { None };
+    if now == self.focus_pane {
+      return;
+    }
+    for (id, on) in [(self.focus_pane.clone(), false), (now.clone(), true)] {
+      if let Some(id) = id {
+        if let (Some(t), Some(p)) = (self.terms.get(&id), self.hub.pane(&id)) {
+          if t.modes.lock().unwrap().focus_reports {
+            let _ = p.write_input(input::focus_report(on));
+          }
+        }
+      }
+    }
+    self.focus_pane = now;
+  }
+
+  fn snapshot_dirty(&mut self) -> bool {
+    let mut changed = false;
+    for (id, t) in self.terms.iter_mut() {
+      if !t.dirty.swap(false, Ordering::AcqRel) {
+        continue;
+      }
+      let Some(p) = self.hub.pane(id) else { continue };
+      let snap = {
+        let mut term = p.term.lock().unwrap();
+        grid::snapshot(term.screen_mut(), t.offset, &self.pal)
+      };
+      t.offset = snap.offset;
+      if snap != t.snap {
+        t.snap = snap;
+        changed = true;
+      }
+      t.rows.update(&t.snap, &self.metrics);
+    }
+    changed
+  }
+
+  fn mark_all_dirty(&self) {
+    for t in self.terms.values() {
+      t.dirty.store(true, Ordering::Relaxed);
+    }
+  }
+
+  fn poll(&mut self, now: f64, tx: &mut Tx) -> bool {
+    let mut changed = false;
+    let blink = |t: f64| (t / 0.53) as u64 % 2;
+    if blink(now) != blink(self.now) {
+      changed = self.focused_term().is_some_and(|t| t.snap.cursor.is_some_and(|c| c.blink));
+    }
+    self.now = now;
+    let scale = tx.scale();
+    if scale != self.scale {
+      self.scale = scale;
+      self.set_font_size(self.font_size);
+      changed = true;
+    }
+    while let Ok(ev) = self.events.try_recv() {
+      changed |= self.on_event(&ev);
+    }
+    if self.hub.dirty.swap(false, Ordering::Relaxed) || now - self.ui_at > 0.25 || self.ui_at < 0.0 {
+      self.ui_at = now;
+      changed |= self.refresh_ui();
+    }
+    // Headless runs and windows that never lay out still get a first pane.
+    if self.first.is_some() && now > 3.0 {
+      self.start_first();
+    }
+    changed |= self.snapshot_dirty();
+    let before = self.toasts.len();
+    self.toasts.retain(|t| t.until > now);
+    changed | (self.toasts.len() != before)
+  }
+
+  pub fn toast(&mut self, title: impl Into<String>, body: impl Into<String>, pane: Option<String>, err: bool) {
+    let id = self.next_toast;
+    self.next_toast += 1;
+    self.toasts.insert(0, Toast { id, title: title.into(), body: body.into(), pane, err, until: self.now + 5.0 });
+    self.toasts.truncate(3);
+  }
+
+  fn on_event(&mut self, ev: &Value) -> bool {
+    match ev["type"].as_str() {
+      Some("notification") => {
+        let n = &ev["notification"];
+        let pane = n["pane"].as_str().map(str::to_string);
+        self.toast(n["title"].as_str().unwrap_or(""), n["body"].as_str().unwrap_or(""), pane, false);
+        true
+      }
+      Some("cache.warning") => {
+        self.toast("Prompt cache miss", ev["message"].as_str().unwrap_or(""), ev["pane"].as_str().map(str::to_string), true);
+        true
+      }
+      _ => false,
+    }
+  }
+
+  pub fn set_font_size(&mut self, size: f32) {
+    let size = size.clamp(theme::FONT_MIN, theme::FONT_MAX);
+    let size_changed = size != self.font_size;
+    self.font_size = size;
+    let adv = rune::text::advance("0000000000", theme::mono_font(size, 400.0)) / 10.0;
+    let adv = if adv > 0.0 { adv } else { size * term_view::ADVANCE_EM };
+    self.metrics = Metrics::new(size, if self.scale > 0.0 { self.scale } else { 1.0 }, adv);
+    self.mark_all_dirty();
+    if size_changed {
+      self.save_prefs();
+      self.toast("Terminal text", format!("{size}px  ·  {} 0 resets", if MAC { "Cmd" } else { "Ctrl" }), None, false);
+    }
+  }
+
+  pub fn set_dark(&mut self, dark: bool) {
+    self.dark = dark;
+    self.pal = theme::term(dark);
+    self.mark_all_dirty();
+    self.save_prefs();
+  }
+
+  // ----- actions (the web UI's) -----
+
+  pub fn call(&mut self, method: &str, params: Value) {
+    let hub = self.hub.clone();
+    let tx = self.events_tx.clone();
+    let w = self.waker.clone();
+    let method = method.to_string();
+    self.rt.spawn(async move {
+      if let Err(e) = hub.call(&method, &params, None).await {
+        let _ = tx.send(serde_json::json!({"type": "ui.error", "message": format!("{e:#}")}));
+        let _ = tx.send(serde_json::json!({"type": "notification", "notification": {"title": "Couldn't do that", "body": format!("{e:#}")}}));
+      }
+      if let Some(w) = w {
+        w();
+      }
+    });
+  }
+
+  pub fn new_pane(&mut self, cmd: Vec<String>, target: Option<String>, split: Option<Split>, workspace: Option<String>) {
+    let tgt = target.or_else(|| if workspace.is_none() { self.active_focus().filter(|f| !f.starts_with('b')) } else { None });
+    let cwd = tgt.as_deref().and_then(|t| self.ui.pane(t)).map(|p| p.cwd.clone());
+    self.zoomed = false;
+    let split = split.map(|s| if s == Split::Right { "right" } else { "down" });
+    self.call("pane.new", serde_json::json!({"cmd": cmd, "target": tgt, "split": split, "workspace": workspace, "cwd": cwd, "focus": true}));
+  }
+
+  pub fn new_workspace(&mut self) {
+    let cwd = self.active_focus().and_then(|f| self.ui.pane(&f).map(|p| p.cwd.clone()));
+    self.call("workspace.new", serde_json::json!({"cmd": [], "cwd": cwd, "select": true}));
+  }
+
+  pub fn focus_pane(&mut self, id: &str) {
+    if self.active_focus().as_deref() != Some(id) {
+      // Show it at once; the hub's snapshot follows.
+      if let Some(w) = self.ui.workspaces.iter_mut().find(|w| w.panes.iter().any(|p| p.id == id) || w.browsers.iter().any(|b| b.id == id)) {
+        w.focus = Some(id.to_string());
+        self.ui.active = Some(w.id.clone());
+      }
+      let _ = self.hub.focus(id);
+      self.sync_focus();
+    }
+  }
+
+  pub fn close_pane(&mut self, id: &str) {
+    self.call("pane.close", serde_json::json!({"pane": id}));
+  }
+
+  pub fn jump_to_attention(&mut self) {
+    let id = self.ui.workspaces.iter().flat_map(|w| &w.panes).find(|p| p.attention).map(|p| p.id.clone());
+    match id {
+      Some(id) => self.focus_pane(&id),
+      None => self.toast("Nothing needs you", "No pane is waiting on you right now.", None, false),
+    }
+  }
+
+  pub fn move_focus(&mut self, dir: crate::layout::Dir) {
+    self.hub.move_focus(dir);
+    self.ui_at = -1.0;
+  }
+
+  pub fn select_workspace(&mut self, id: &str) {
+    let _ = self.hub.select_workspace(id);
+    self.ui.active = Some(id.to_string());
+    self.ui_at = -1.0;
+  }
+
+  pub fn open_browser(&mut self, url: &str, tx: &mut Tx) {
+    let url = if url.contains("://") { url.to_string() } else { format!("http://{url}") };
+    // No webview in Rune yet: open it in the system browser, and keep a
+    // browser pane so agents' `browser.open` still shows up.
+    let _ = tx.open_url(&url);
+    let focus = self.active_focus();
+    self.call("browser.open", serde_json::json!({"url": url, "target": focus, "split": "right", "focus": false}));
+  }
+
+  pub fn toggle_sidebar(&mut self) {
+    self.sidebar = !self.sidebar;
+    self.save_prefs();
+  }
+
+  // ----- terminal input -----
+
+  /// Bytes typed by the person into the focused pane.
+  fn type_bytes(&mut self, bytes: &[u8]) {
+    let Some(id) = self.active_focus() else { return };
+    let Some(p) = self.hub.pane(&id) else { return };
+    p.meta.lock().unwrap().last_human = Some(std::time::Instant::now());
+    let _ = p.write_input(bytes);
+    if let Some(t) = self.terms.get_mut(&id) {
+      t.sel = None;
+      if t.offset != 0 {
+        t.offset = 0;
+        t.dirty.store(true, Ordering::Relaxed);
+      }
+    }
+  }
+
+  pub fn paste(&mut self, text: &str) {
+    let Some(id) = self.active_focus() else { return };
+    if text.is_empty() {
+      return;
+    }
+    if let Some(p) = self.hub.pane(&id) {
+      p.meta.lock().unwrap().last_human = Some(std::time::Instant::now());
+      let _ = p.paste(text);
+    }
+    if let Some(t) = self.terms.get_mut(&id) {
+      t.offset = 0;
+      t.dirty.store(true, Ordering::Relaxed);
+    }
+  }
+
+  fn copy_selection(&mut self, tx: &mut Tx) -> bool {
+    let Some(t) = self.focused_term() else { return false };
+    let Some(sel) = t.sel.filter(|s| !s.is_empty()) else { return false };
+    tx.copy(sel.text(&t.snap));
+    if let Some(t) = self.active_focus().and_then(|id| self.terms.get_mut(&id)) {
+      t.sel = None;
+    }
+    true
+  }
+
+  pub fn run_shortcut(&mut self, sc: Shortcut, tx: &mut Tx) {
+    match sc {
+      Shortcut::Palette => self.open_palette(false),
+      Shortcut::Agents => self.open_palette(true),
+      Shortcut::FontBigger => self.set_font_size(self.font_size + 1.0),
+      Shortcut::FontSmaller => self.set_font_size(self.font_size - 1.0),
+      Shortcut::FontReset => self.set_font_size(theme::FONT_DEFAULT),
+      Shortcut::SplitRight => self.new_pane(vec![], None, Some(Split::Right), None),
+      Shortcut::SplitDown => self.new_pane(vec![], None, Some(Split::Down), None),
+      Shortcut::NewWorkspace => self.new_workspace(),
+      Shortcut::Browser => self.open_palette_with(false, "http://localhost:3000"),
+      Shortcut::ClosePane => {
+        if let Some(f) = self.active_focus() {
+          self.close_pane(&f);
+        }
+      }
+      Shortcut::JumpToAttention => self.jump_to_attention(),
+      Shortcut::ToggleSidebar => self.toggle_sidebar(),
+      Shortcut::Zoom => self.zoomed = !self.zoomed,
+      Shortcut::ToggleTheme => self.set_dark(!self.dark),
+      Shortcut::Workspace(n) => {
+        if let Some(w) = self.ui.workspaces.get(n as usize - 1).map(|w| w.id.clone()) {
+          self.select_workspace(&w);
+        }
+      }
+      Shortcut::Focus(d) => self.move_focus(d),
+      Shortcut::Copy => {
+        self.copy_selection(tx);
+      }
+      Shortcut::Paste => tx.read_clipboard(|s: &mut Gui, c, _| s.paste(c.text())),
+    }
+  }
+
+  pub fn open_palette(&mut self, agents: bool) {
+    self.open_palette_with(agents, "");
+  }
+
+  pub fn open_palette_with(&mut self, agents: bool, query: &str) {
+    self.usage = false;
+    self.palette = Some(view::palette::Palette::new(agents, query));
+    self.sync_focus();
+  }
+
+  fn on_key(&mut self, ev: &KeyEvent, tx: &mut Tx) -> bool {
+    if self.palette.is_some() || self.usage {
+      return view::overlay_key(self, ev, tx);
+    }
+    let has_sel = self.focused_term().is_some_and(|t| t.sel.is_some_and(|s| !s.is_empty()));
+    if let Some(sc) = input::shortcut(ev, MAC, has_sel) {
+      self.run_shortcut(sc, tx);
+      return true;
+    }
+    let Some(t) = self.focused_term() else { return false };
+    let app_cursor = t.snap.app_cursor;
+    match input::encode(ev, app_cursor, MAC) {
+      Some(bytes) => {
+        self.type_bytes(&bytes);
+        true
+      }
+      None => false,
+    }
+  }
+
+  /// Pointer presses and drags on a pane's terminal: focus, then select
+  /// (a double click selects a word, a triple click the line).
+  pub fn term_drag(&mut self, id: &str, d: &mut rune::Drag) {
+    let m = self.metrics;
+    if d.phase == rune::Phase::Down {
+      self.focus_pane(id);
+    }
+    let Some(t) = self.terms.get_mut(id) else { return };
+    let (rows, cols) = (t.snap.rows, t.snap.cols);
+    let at = m.cell_at(d.x - view::TERM_PAD_L, d.y - view::TERM_PAD_T, rows, cols);
+    match d.phase {
+      rune::Phase::Down => {
+        t.sel = match d.clicks {
+          2 => {
+            let (a, b) = t.snap.lines.get(at.0 as usize).map(|l| grid::word_at(l, at.1)).unwrap_or((at.1, at.1));
+            Some(Selection { anchor: (at.0, a), head: (at.0, b) })
+          }
+          n if n >= 3 => Some(Selection { anchor: (at.0, 0), head: (at.0, cols.saturating_sub(1)) }),
+          _ => Some(Selection { anchor: at, head: at }),
+        };
+      }
+      rune::Phase::Move => {
+        if let Some(s) = t.sel.as_mut() {
+          s.head = at;
+        }
+      }
+      rune::Phase::Up => {}
+    }
+  }
+
+  /// Mouse wheel over a pane: scrollback, or arrow keys / wheel reports for
+  /// full-screen programs (as xterm.js).
+  pub fn wheel(&mut self, id: &str, dy: f32, row: u16, col: u16) {
+    let ch = self.metrics.cell_h;
+    let Some(t) = self.terms.get_mut(id) else { return };
+    t.wheel += dy / ch;
+    let lines = t.wheel.trunc() as i32;
+    if lines == 0 {
+      return;
+    }
+    t.wheel -= lines as f32;
+    let up = lines > 0;
+    let n = lines.unsigned_abs() as usize;
+    let snap = &t.snap;
+    let send: Option<Vec<u8>> = if snap.mouse {
+      Some((0..n).flat_map(|_| input::mouse_wheel(up, row, col, snap.mouse_sgr)).collect())
+    } else if snap.alt_screen {
+      let k: &[u8] = match (up, snap.app_cursor) {
+        (true, true) => b"\x1bOA",
+        (true, false) => b"\x1b[A",
+        (false, true) => b"\x1bOB",
+        (false, false) => b"\x1b[B",
+      };
+      Some(k.repeat(n))
+    } else {
+      let max = snap.scrollback_len;
+      t.offset = if up { (t.offset + n).min(max) } else { t.offset.saturating_sub(n) };
+      t.dirty.store(true, Ordering::Relaxed);
+      None
+    };
+    if let (Some(b), Some(p)) = (send, self.hub.pane(id)) {
+      let _ = p.write_input(&b);
+    }
+  }
+}
+
+/// Runs the window until it closes, then stops every pane.
+pub fn run(server: &ServerOptions, first: Vec<String>) -> Result<()> {
+  let running = crate::server::start(server)?;
+  let hub = running.hub.clone();
+  let rt = running.runtime.handle().clone();
+  println!("{}", serde_json::json!({"ymux": "app", "socket": server.socket, "proxy_url": hub.cfg.proxy_url}));
+  crate::app::hide_own_console();
+  rune::text::add_font(theme::GEIST_MONO.to_vec());
+  let mut spec = AppSpec::new("YMUX", (1440.0, 900.0), || unreachable!(), view::root);
+  spec.min_size = Some((640.0, 420.0));
+  spec.families = ("Inter", "Geist Mono");
+  spec.setup = Some(|s: &mut Gui, w| s.setup(w));
+  spec.poll = Some(|s: &mut Gui, t, tx| s.poll(t, tx));
+  // Rune's own flags (`--snap`, `--tree`, ...) come from YMUX_RUNE_ARGS: the
+  // command line is ymux's.
+  let rune_args: Vec<String> = std::env::var("YMUX_RUNE_ARGS").map(|v| v.split_whitespace().map(str::to_string).collect()).unwrap_or_default();
+  let h = hub.clone();
+  App::new(spec)
+    .args(rune_args)
+    .init(move || Gui::new(h, rt, first))
+    .on_key_capture(|s: &mut Gui, ev, tx| s.on_key(ev, tx))
+    .on_focus(|s: &mut Gui, focused, _| {
+      s.window_focused = focused;
+      s.sync_focus();
+    })
+    .run();
+  for (_, _, _, panes) in hub.sidebar() {
+    for p in panes {
+      p.kill();
+    }
+  }
+  running.runtime.shutdown_timeout(Duration::from_millis(300));
+  Ok(())
+}

@@ -32,7 +32,13 @@ fn run(cli: Cli) -> anyhow::Result<i32> {
       check_not_nested(&cli, socket_explicit.as_deref())?;
       let socket = socket_explicit.unwrap_or_else(|| ymux::ipc::default_socket(&cli.global.session));
       let opts = cli.global.server.options(socket)?;
-      ymux::app::run(&opts, ymux::app::AppOptions { ui_port: cli.global.server.ui_port, open_window: !cli.global.server.no_window, first: cli.first.clone() })?;
+      let s = &cli.global.server;
+      if s.web || s.no_window || !cfg!(feature = "gui") {
+        ymux::app::run(&opts, ymux::app::AppOptions { ui_port: s.ui_port, open_window: !s.no_window, first: cli.first.clone() })?;
+      } else {
+        #[cfg(feature = "gui")]
+        ymux::gui::run(&opts, cli.first.clone())?;
+      }
       Ok(0)
     }
     Some(Cmd::Tui { first }) => {

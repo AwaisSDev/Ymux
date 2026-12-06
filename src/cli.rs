@@ -70,10 +70,14 @@ pub struct ServerArgs {
   /// (edit it in <data dir>/agent-prompt.md; `ymux agent-prompt` prints it).
   #[arg(long, global = true)]
   pub no_agent_prompt: bool,
-  /// Port for the app UI (0 picks a free one).
+  /// Use the browser-based UI (served on 127.0.0.1) instead of the native
+  /// window, while the native one catches up.
+  #[arg(long, global = true)]
+  pub web: bool,
+  /// Port for the web UI (0 picks a free one; with --web).
   #[arg(long, global = true, default_value_t = 0)]
   pub ui_port: u16,
-  /// Start the app without opening a window (print the URL instead).
+  /// With --web: start without opening a window (print the URL instead).
   #[arg(long, global = true)]
   pub no_window: bool,
   /// Milliseconds without output after which a pane counts as idle.
