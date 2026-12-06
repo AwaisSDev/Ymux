@@ -107,10 +107,10 @@ td small { color: var(--ink-3); }
   <h2>People using YMUX</h2>
   <div class="tiles">
     <div class="tile sq"><div class="k"><span class="live"></span>Active now</div><div class="v" id="t-now">–</div><div class="s">App open in the last 45 minutes</div></div>
-    <div class="tile sq"><div class="k">Today</div><div class="v" id="t-today">–</div><div class="s">Different installs used today (UTC)</div></div>
-    <div class="tile sq"><div class="k">Last 7 days</div><div class="v" id="t-week">–</div><div class="s">Weekly active installs</div></div>
-    <div class="tile sq"><div class="k">This month</div><div class="v" id="t-month">–</div><div class="s" id="t-month-s">Monthly active installs</div></div>
-    <div class="tile sq"><div class="k">All-time installs</div><div class="v" id="t-installs">–</div><div class="s">Installs that have opened the app</div></div>
+    <div class="tile sq"><div class="k">Today</div><div class="v" id="t-today">–</div><div class="s">Different people who opened YMUX today (UTC)</div></div>
+    <div class="tile sq"><div class="k">Last 7 days</div><div class="v" id="t-week">–</div><div class="s">People who opened YMUX this week</div></div>
+    <div class="tile sq"><div class="k">This month</div><div class="v" id="t-month">–</div><div class="s" id="t-month-s">People who opened YMUX this month</div></div>
+    <div class="tile sq"><div class="k">All-time users</div><div class="v" id="t-installs">–</div><div class="s">Everyone who has opened YMUX (v0.1.1+)</div></div>
   </div>
 
   <h2>Downloads</h2>
@@ -122,9 +122,9 @@ td small { color: var(--ink-3); }
 
   <h2>Last 30 days</h2>
   <div class="charts">
-    <div class="chart sq" id="c-active"><div class="h"><b>Daily active installs</b><span></span></div></div>
+    <div class="chart sq" id="c-active"><div class="h"><b>People using YMUX per day</b><span></span></div></div>
     <div class="chart sq" id="c-dl"><div class="h"><b>Website downloads per day</b><span></span></div></div>
-    <div class="chart sq" id="c-new"><div class="h"><b>New installs per day</b><span></span></div></div>
+    <div class="chart sq" id="c-new"><div class="h"><b>New users per day</b><span></span></div></div>
   </div>
 
   <h2>Breakdown</h2>
@@ -173,7 +173,7 @@ td small { color: var(--ink-3); }
     $("#t-today").textContent = fmt(j.today);
     $("#t-week").textContent = fmt(j.weekly);
     $("#t-month").textContent = fmt(j.monthly);
-    $("#t-month-s").textContent = j.lastMonth != null ? "Last month: " + fmt(j.lastMonth) : "Monthly active installs";
+    $("#t-month-s").textContent = j.lastMonth != null ? "Last month: " + fmt(j.lastMonth) : "People who opened YMUX this month";
     $("#t-installs").textContent = fmt(j.installs);
     $("#t-site").textContent = fmt(j.siteDownloads);
 
@@ -193,17 +193,17 @@ td small { color: var(--ink-3); }
       (rels.length ? "" : "<tr><td colspan=2><small>No releases found</small></td></tr>");
 
     const names = { windows: "Windows", macos: "macOS", linux: "Linux" };
-    $("#tb-os").innerHTML = "<tr><th></th><th>Installs</th><th>Today</th><th>Site downloads</th></tr>" +
+    $("#tb-os").innerHTML = "<tr><th></th><th>Users</th><th>Today</th><th>Site downloads</th></tr>" +
       Object.keys(names).map((o) => "<tr><td>" + names[o] + "</td><td>" + fmt(j.installsByOs && j.installsByOs[o]) + "</td><td>" + fmt(j.todayByOs && j.todayByOs[o]) + "</td><td>" + fmt(j.siteDownloadsByOs && j.siteDownloadsByOs[o]) + "</td></tr>").join("");
 
-    $("#tb-ver").innerHTML = "<tr><th>Version</th><th>Installs</th></tr>" +
-      ((j.versions && j.versions.length) ? j.versions.map((v) => "<tr><td>" + v.version + "</td><td>" + fmt(v.installs) + "</td></tr>").join("") : "<tr><td colspan=2><small>No app pings yet</small></td></tr>");
+    $("#tb-ver").innerHTML = "<tr><th>Version</th><th>Users</th></tr>" +
+      ((j.versions && j.versions.length) ? j.versions.map((v) => "<tr><td>" + v.version + "</td><td>" + fmt(v.installs) + "</td></tr>").join("") : "<tr><td colspan=2><small>Nobody has opened v0.1.1+ yet</small></td></tr>");
 
     const days = j.days || [];
     last = j;
-    bars("#c-active", days, "active", "active");
+    bars("#c-active", days, "active", "people");
     bars("#c-dl", days, "downloads", "downloads");
-    bars("#c-new", days, "newInstalls", "new installs");
+    bars("#c-new", days, "newInstalls", "new users");
   }
 
   // One series, one hue: bars from a zero baseline, rounded tops, a tooltip per bar.
