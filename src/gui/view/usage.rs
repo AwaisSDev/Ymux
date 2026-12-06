@@ -68,7 +68,7 @@ pub fn view(s: &Gui, ui: &Ui, cx: &mut Cx<Gui>) -> El {
   table = table.child(header);
   let num = |t: &str, strong: bool| text(t.to_string()).font(ui_font(13.0, if strong { 600.0 } else { 400.0 })).color(if strong { ui.text } else { ui.text2 }).nowrap();
   if u.rows.is_empty() {
-    table = table.child(row().py(8.0).pl(20.0).border_sides([1.0, 0.0, 0.0, 0.0], ui.line).child(text("No API requests yet.").font(ui_font(13.0, 400.0)).color(ui.text3)));
+    table = table.child(row().py(8.0).pl(20.0).border_sides([1.0, 0.0, 0.0, 0.0], ui.line).child(text("No API requests yet.").font(ui_font(13.0, 400.0)).color(ui.text)));
   }
   for r in &u.rows {
     let mut name = row().gap(4.0).min_w(0.0);
