@@ -317,6 +317,150 @@ pub fn usage(s: &UiState) -> Usage {
   Usage { sub, cards, rows, total }
 }
 
+/// What the Usage dialog shows: this run (the proxy's ledger), or the
+/// history kept on disk over a range of days.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Period {
+  #[default]
+  Run,
+  Today,
+  Week,
+  Month,
+  All,
+}
+
+impl Period {
+  pub const ALL: [Period; 5] = [Period::Run, Period::Today, Period::Week, Period::Month, Period::All];
+
+  pub fn label(self) -> &'static str {
+    match self {
+      Period::Run => "This run",
+      Period::Today => "Today",
+      Period::Week => "7 days",
+      Period::Month => "30 days",
+      Period::All => "All time",
+    }
+  }
+
+  /// Days of history to read: None for this run; Some(None) for all time.
+  pub fn days(self) -> Option<Option<usize>> {
+    match self {
+      Period::Run => None,
+      Period::Today => Some(Some(1)),
+      Period::Week => Some(Some(7)),
+      Period::Month => Some(Some(30)),
+      Period::All => Some(None),
+    }
+  }
+}
+
+/// One bar of the daily chart: tokens read from the cache, and the rest.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Bar {
+  pub label: String,
+  pub cached: u64,
+  pub rest: u64,
+  pub help: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct BreakRow {
+  pub name: String,
+  pub cells: [String; 5],
+}
+
+pub const BREAK_COLUMNS: [&str; 5] = ["Tokens", "Share", "Hit", "Cost", "Saved"];
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct HistoryView {
+  pub sub: String,
+  pub cards: Vec<(&'static str, String, String)>,
+  /// Empty for a single day.
+  pub bars: Vec<Bar>,
+  pub by_agent: Vec<BreakRow>,
+  pub by_model: Vec<BreakRow>,
+}
+
+/// An agent label as people know it.
+pub fn agent_name(label: &str) -> String {
+  match label {
+    "claude" => "Claude Code",
+    "codex" => "Codex",
+    "gemini" => "Gemini CLI",
+    "opencode" => "OpenCode",
+    "aider" => "Aider",
+    "codeply" => "Codeply",
+    "agent" => "Other agents",
+    "shell" => "Shell",
+    "program" => "Other programs",
+    other => return if other == "other" { "Closed panes".into() } else { other.to_string() },
+  }
+  .into()
+}
+
+fn short_day(d: &str) -> String {
+  const M: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  let mut it = d.split('-').skip(1).filter_map(|x| x.parse::<usize>().ok());
+  match (it.next(), it.next()) {
+    (Some(m @ 1..=12), Some(day)) => format!("{} {day}", M[m - 1]),
+    _ => d.to_string(),
+  }
+}
+
+fn break_rows(v: &[(String, crate::history::Totals)], all: u64, name: fn(&str) -> String) -> Vec<BreakRow> {
+  v.iter()
+    .filter(|(_, t)| t.tokens() > 0 || t.requests > 0)
+    .map(|(n, t)| BreakRow {
+      name: name(n),
+      cells: [fmt_tok(t.tokens()), format!("{}%", pct(t.tokens(), all)), format!("{}%", pct(t.cache_read, t.prompt())), fmt_usd(t.cost), fmt_usd(t.saved())],
+    })
+    .collect()
+}
+
+/// The history over a period, as the dialog shows it. Long ranges chart
+/// a bar per week so bars stay wide enough to read.
+pub fn history_view(rep: &crate::history::Report, period: Period) -> HistoryView {
+  let t = &rep.total;
+  let saved_pct = if t.no_cache_cost > 0.0 { (t.saved() / t.no_cache_cost * 100.0).round() } else { 0.0 };
+  let sub = match period {
+    Period::All => match rep.days.first() {
+      Some((d, _)) => format!("Since {} · {} requests", short_day(d), t.requests),
+      None => String::new(),
+    },
+    p => format!("{} · {} requests", p.label(), t.requests),
+  };
+  let cards = vec![
+    ("Tokens processed", fmt_tok(t.tokens()), format!("{} in · {} out", fmt_tok(t.prompt()), fmt_tok(t.output))),
+    ("Cache hit rate", format!("{}%", pct(t.cache_read, t.prompt())), format!("{} read from cache", fmt_tok(t.cache_read))),
+    ("Cost", fmt_usd(t.cost), "API-equivalent".into()),
+    ("Saved by cache", fmt_usd(t.saved()), if t.no_cache_cost > 0.0 { format!("{saved_pct}% of {}", fmt_usd(t.no_cache_cost)) } else { String::new() }),
+  ];
+  let mut bars = Vec::new();
+  if rep.days.len() > 1 {
+    let step = if rep.days.len() > 62 { 7 } else { 1 };
+    // Group from the newest day back, so the last bar ends today.
+    let n = rep.days.len();
+    let first = n % step;
+    let mut chunks: Vec<&[(String, crate::history::Totals)]> = Vec::new();
+    if first > 0 {
+      chunks.push(&rep.days[..first]);
+    }
+    chunks.extend(rep.days[first..].chunks(step));
+    for c in chunks {
+      let mut sum = crate::history::Totals::default();
+      for (_, d) in c {
+        sum.merge(d);
+      }
+      let (a, b) = (&c[0].0, &c[c.len() - 1].0);
+      let label = if a == b { short_day(a) } else { format!("{} – {}", short_day(a), short_day(b)) };
+      let help = format!("{label}\n{} tokens · {}% cached · {}", fmt_tok(sum.tokens()), pct(sum.cache_read, sum.prompt()), fmt_usd(sum.cost));
+      bars.push(Bar { label, cached: sum.cache_read, rest: sum.tokens() - sum.cache_read, help });
+    }
+  }
+  let all = t.tokens();
+  HistoryView { sub, cards, bars, by_agent: break_rows(&rep.agents, all, agent_name), by_model: break_rows(&rep.models, all, |m| m.to_string()) }
+}
+
 /// Splits a typed command like a shell would, keeping quoted parts whole.
 pub fn split_command(s: &str) -> Vec<String> {
   crate::hub::split_command(s)
@@ -325,6 +469,37 @@ pub fn split_command(s: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn history_cards_bars_and_breakdowns() {
+    use crate::history::{Report, Totals};
+    let day = |r: u64, cr: u64| Totals { requests: r, input: 100, cache_read: cr, output: 50, cost: 1.0, no_cache_cost: 3.0, ..Default::default() };
+    let rep = Report {
+      days: vec![("2026-12-05".into(), day(1, 900)), ("2026-12-06".into(), day(2, 400))],
+      total: Totals { requests: 3, input: 200, cache_read: 1300, output: 100, cost: 2.0, no_cache_cost: 6.0, ..Default::default() },
+      agents: vec![("claude".into(), day(3, 1300)), ("shell".into(), Totals::default())],
+      models: vec![("claude-opus-5-5".into(), day(3, 1300))],
+    };
+    let v = history_view(&rep, Period::Week);
+    assert_eq!(v.sub, "7 days · 3 requests");
+    assert_eq!(v.cards[0].1, "1.6k");
+    assert_eq!(v.cards[1].1, "87%");
+    assert_eq!(v.cards[3], ("Saved by cache", "$4.00".to_string(), "67% of $6.00".to_string()));
+    assert_eq!(v.bars.len(), 2);
+    assert_eq!(v.bars[0].label, "Dec 5");
+    assert_eq!((v.bars[0].cached, v.bars[0].rest), (900, 150));
+    // Rows without usage are left out; names read as people know them.
+    assert_eq!(v.by_agent.len(), 1);
+    assert_eq!(v.by_agent[0].name, "Claude Code");
+    assert_eq!(v.by_model[0].name, "claude-opus-5-5");
+    // One day: no chart. A long range: a bar per week, the last ending today.
+    assert!(history_view(&Report { days: vec![("2026-12-06".into(), day(1, 1))], ..rep.clone() }, Period::Today).bars.is_empty());
+    let long = Report { days: (0..100).map(|i| (format!("2026-08-{:02}", i % 28 + 1), day(1, 1))).collect(), ..rep };
+    let bars = history_view(&long, Period::All).bars;
+    assert_eq!(bars.len(), 15);
+    assert_eq!(bars[1..].iter().map(|b| b.cached).collect::<Vec<_>>(), vec![7; 14]);
+    assert_eq!(bars[0].cached, 2);
+  }
 
   #[test]
   fn reads_the_hub_snapshot() {
