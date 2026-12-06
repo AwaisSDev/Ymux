@@ -35,7 +35,7 @@ brew install ymux
 
 **Windows 10/11:** download `ymux.exe` from [ymux.site](https://ymux.site) or the [latest release](../../releases/latest) and double-click it. Until the Microsoft Store listing is live, Windows shows "Windows protected your PC" for the unsigned file: click **More info → Run anyway**. YMUX needs Windows 10 1809 or later for ConPTY. The default shell is `pwsh`, then `powershell`, then `cmd`. Set `YMUX_SHELL` to change it.
 
-Nothing to install beyond the one file: run it and YMUX opens in its own window (Edge, Chrome or Chromium in app mode).
+Nothing to install beyond the one file: run it and YMUX opens in its own window.
 
 From source: `cargo install --git https://github.com/AwaisSDev/Ymux`
 
@@ -50,11 +50,13 @@ ymux setup                # optional: hooks in ~/.claude/settings.json + the ymu
 
 ### The app
 
-`ymux` serves its UI on `127.0.0.1` and opens it in a chromeless window. That window is Microsoft Edge in app mode with its own profile, and Edge ships with every Windows 10/11. Chrome, Chromium or Brave work too. Closing the window quits ymux. The terminals are xterm.js. The UI only answers requests for `127.0.0.1`/`localhost`, and needs the random token that is in the URL ymux opened. `--no-window` prints the URL instead of opening a window.
+`ymux` opens a native window (built with [Rune](https://github.com/anomalyco/rune)) in the same process as the server: no browser and no local web server. Closing the window quits ymux. The terminals draw on the GPU in Geist Mono, with 16, 256 and true colours, wide characters and emoji, and block and box characters drawn as exact shapes.
+
+The previous browser UI is still there for now: `ymux --web` serves it on `127.0.0.1` and opens it in Edge, Chrome or Chromium in app mode, and `ymux --web --no-window` prints its URL instead. That UI only answers requests for `127.0.0.1`/`localhost`, and needs the random token in the URL.
 
 - **Sidebar:** one card per workspace, showing its latest notification, branch and folder, a chip per pane with a state dot, and a blue badge for panes that want you.
 - **Panes:** each has a header with the agent icon, title, branch and folder, status pills, cache hit rate and cost, unread messages, a state chip (Working / Done / Needs you), and split and close buttons. A pane that wants you gets a pulsing blue ring.
-- **Browser panes** (`Ctrl+Shift+B`, or `ymux rpc browser.open '{"url":"localhost:3000"}'`): a URL bar plus a frame, for dev servers. Sites that refuse to be framed have an "open in your browser" button.
+- **Browser panes** (`Ctrl+Shift+B`, or `ymux rpc browser.open '{"url":"localhost:3000"}'`): the page opens in your browser, and the pane keeps an "Open again" button. (With `--web` they are frames inside the window.)
 - **Toasts** in the window, and desktop notifications when the window is in the background.
 - **Splits:** drag the gaps between panes to resize.
 - **Command palette** (`Ctrl+K`): new terminal, Claude, Codex or Gemini panes, browser, workspace, rename, close, cache mode and keep-alive, quit. Type a URL to open it in a browser pane, or a command to run it in a new pane.
@@ -204,15 +206,16 @@ cargo test
 - Unit tests: layout, OSC parsing, key encoding, hook output, settings merge, cache accounting, breakpoint placement, SSE parsing.
 - `tests/e2e.rs`: a real server and real panes driven through the CLI. Covers OSC notifications, messages, the Claude hook protocol, scrollback, parent links, and the proxy in front of a mock API (streamed and JSON responses, optimize mode, passthrough).
 - `tests/tui.rs`: the real TUI on a pty, driven by keys and checked through a vt100 screen.
-- The app UI was checked with Playwright: typing into terminals, splits, notifications and attention rings, browser panes, the palette, and no console errors.
+- `src/gui`: unit tests for the terminal grid, drawn glyphs, key and mouse encoding, the palette's commands and the usage report. The window itself was driven with Rune's headless scripts (typing, splits, divider drags, the palette, rename, mouse reports, notifications) and compared with the browser UI in screenshots, light and dark.
 - `tests/windows_smoke.rs`: a named pipe plus a ConPTY `cmd.exe` pane. It runs in CI on `windows-latest`.
 
 ## Not done yet
 
 - Panes live as long as the app (or TUI). There is no detach/attach like tmux yet.
-- Browser panes are iframes: sites that send `X-Frame-Options` won't load inside them (localhost dev servers do). Agents can't drive the browser yet; cmux can.
+- Browser panes open in your browser rather than inside the window. Agents can't drive the browser yet; cmux can.
 - Gemini, OpenCode and others report state through escape sequences and output only. They have no native hook integration yet.
-- Mouse events are not forwarded to programs in panes. The wheel scrolls ymux's scrollback, or sends arrow keys to full-screen programs.
+- Text doesn't reflow when a pane gets narrower: lines already printed are cut at the new width (new output wraps correctly).
+- Desktop notifications post on Linux and from a bundled macOS app, not yet on Windows.
 - Not tested on a real Windows machine yet. It cross-compiles cleanly, and the Windows smoke test runs in CI.
 
 ## Telemetry

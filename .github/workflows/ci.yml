@@ -103,7 +103,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           body: |
             Built from ${{ github.sha }} (${{ github.ref_name }}).
-            Windows 10/11: download ymux.exe and double-click it. macOS / Linux: download ymux-macos or ymux-linux, chmod +x, and run it (opens in Chrome, Edge or Chromium as an app window).
+            Windows 10/11: download ymux.exe and double-click it. macOS / Linux: download ymux-macos or ymux-linux, chmod +x, and run it (opens the YMUX window).
           files: dist/*
 
   nightly-macos:
