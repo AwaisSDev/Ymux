@@ -1,5 +1,5 @@
-//! Colours and type, copied from the web UI (web/app.css and THEMES in
-//! web/app.js) so the window looks the same.
+//! Colours and type, copied from the old web UI (its CSS and THEMES in
+//! its app.js) so the window looks the same.
 
 use rune::{Color, Family, TextStyle};
 

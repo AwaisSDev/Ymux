@@ -1,5 +1,5 @@
 //! The window's element tree, rebuilt from `Gui` on every change. It follows
-//! web/index.html and web/app.css: sidebar, top bar, then the stage with the
+//! the old web UI's index.html and CSS: sidebar, top bar, then the stage with the
 //! active workspace's split tree.
 
 pub mod palette;

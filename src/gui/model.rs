@@ -232,7 +232,7 @@ pub fn host_of(url: &str) -> String {
   if host.is_empty() { url.to_string() } else { host.to_string() }
 }
 
-/// The Usage dialog's numbers, as web/app.js's renderUsage.
+/// The Usage dialog's numbers, as the old web UI's renderUsage.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Usage {
   pub sub: String,

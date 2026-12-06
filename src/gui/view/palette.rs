@@ -137,7 +137,7 @@ fn looks_like_url(q: &str) -> bool {
   l.starts_with("http://") || l.starts_with("https://") || l.starts_with("localhost") || l.starts_with("127.0.0.1")
 }
 
-/// The palette's rows for `mode` and what is typed, as web/app.js's
+/// The palette's rows for `mode` and what is typed, as the old web UI's
 /// renderPalette: matching commands, "Open <url>" first for a URL, and
 /// "Run “…”" last for anything typed.
 pub fn items(mode: &Mode, query: &str, c: &Ctx) -> Vec<Item> {

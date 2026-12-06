@@ -1,4 +1,4 @@
-//! The sidebar (`#sidebar` in web/index.html): brand, search, the four
+//! The sidebar (`#sidebar` in the old web UI): brand, search, the four
 //! rows, the workspace tree, version and theme.
 
 use rune::{Cursor, El, Icon, ScrollSpec, col, el, icon, row, text};

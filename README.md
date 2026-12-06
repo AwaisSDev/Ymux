@@ -52,11 +52,11 @@ ymux setup                # optional: hooks in ~/.claude/settings.json + the ymu
 
 `ymux` opens a native window (built with [Rune](https://github.com/anomalyco/rune)) in the same process as the server: no browser and no local web server. Closing the window quits ymux. The terminals draw on the GPU in Geist Mono, with 16, 256 and true colours, wide characters and emoji, and block and box characters drawn as exact shapes.
 
-The previous browser UI is still there for now: `ymux --web` serves it on `127.0.0.1` and opens it in Edge, Chrome or Chromium in app mode, and `ymux --web --no-window` prints its URL instead. That UI only answers requests for `127.0.0.1`/`localhost`, and needs the random token in the URL.
+`ymux --no-window` starts without the window: it runs the server and the first pane headless, as `ymux server` does. A build without the `gui` feature opens the terminal UI instead.
 
 - **Sidebar:** one card per workspace, showing its latest notification, branch and folder, a chip per pane with a state dot, and a blue badge for panes that want you.
 - **Panes:** each has a header with the agent icon, title, branch and folder, status pills, cache hit rate and cost, unread messages, a state chip (Working / Done / Needs you), and split and close buttons. A pane that wants you gets a pulsing blue ring.
-- **Browser panes** (`Ctrl+Shift+B`, or `ymux rpc browser.open '{"url":"localhost:3000"}'`): the page opens in your browser, and the pane keeps an "Open again" button. (With `--web` they are frames inside the window.)
+- **Browser panes** (`Ctrl+Shift+B`, or `ymux rpc browser.open '{"url":"localhost:3000"}'`): the page opens in your browser, and the pane keeps an "Open again" button.
 - **Toasts** in the window, and desktop notifications when the window is in the background.
 - **Splits:** drag the gaps between panes to resize.
 - **Command palette** (`Ctrl+K`): new terminal, Claude, Codex or Gemini panes, browser, workspace, rename, close, cache mode and keep-alive, quit. Type a URL to open it in a browser pane, or a command to run it in a new pane.
@@ -194,7 +194,7 @@ agents' hooks ──socket───┘        │
 ```
 
 - Control socket: `\\.\pipe\ymux-<user>-<session>` on Windows. On Unix, `$XDG_RUNTIME_DIR/ymux/<session>.sock` (or `/tmp/ymux-<uid>/`) in a 0700 directory. The protocol is JSON lines: `{"id":1,"method":"pane.send","params":{...}}` → `{"id":1,"result":...}`.
-- `ymux server` runs the same hub without the TUI, for scripts, CI or a future GUI front end.
+- `ymux server` (or `ymux --no-window`) runs the same hub without a UI, for scripts and CI.
 - Run several independent servers with `--session NAME`.
 
 ## Tests
@@ -206,7 +206,7 @@ cargo test
 - Unit tests: layout, OSC parsing, key encoding, hook output, settings merge, cache accounting, breakpoint placement, SSE parsing.
 - `tests/e2e.rs`: a real server and real panes driven through the CLI. Covers OSC notifications, messages, the Claude hook protocol, scrollback, parent links, and the proxy in front of a mock API (streamed and JSON responses, optimize mode, passthrough).
 - `tests/tui.rs`: the real TUI on a pty, driven by keys and checked through a vt100 screen.
-- `src/gui`: unit tests for the terminal grid, drawn glyphs, key and mouse encoding, the palette's commands and the usage report. The window itself was driven with Rune's headless scripts (typing, splits, divider drags, the palette, rename, mouse reports, notifications) and compared with the browser UI in screenshots, light and dark.
+- `src/gui`: unit tests for the terminal grid, drawn glyphs, key and mouse encoding, the palette's commands and the usage report. The window itself was driven with Rune's headless scripts (typing, splits, divider drags, the palette, rename, mouse reports, notifications) and compared in screenshots, light and dark, with the browser UI it replaced.
 - `tests/windows_smoke.rs`: a named pipe plus a ConPTY `cmd.exe` pane. It runs in CI on `windows-latest`.
 
 ## Not done yet
@@ -232,4 +232,4 @@ Turn it off with `--no-telemetry`, or set `YMUX_NO_TELEMETRY=1` or `DO_NOT_TRACK
 
 ## License
 
-[MIT](LICENSE). Bundled third-party files keep their own licenses: ConPTY and OpenConsole in `vendor/conpty` (MIT, Microsoft), xterm.js in `web/vendor` (MIT), and the Inter and Geist Mono fonts in `web/vendor/fonts` (SIL Open Font License).
+[MIT](LICENSE). Bundled third-party files keep their own licenses: ConPTY and OpenConsole in `vendor/conpty` (MIT, Microsoft), the Lucide icons in `assets/icons` (ISC), and the Geist Mono font in `assets/fonts` (SIL Open Font License).

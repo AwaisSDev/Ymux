@@ -2,8 +2,8 @@
 
 `ymux` opens a native window drawn with [Rune](https://github.com/anomalyco/rune), Anomaly's GPU UI
 framework, in the same process as the hub. The UI calls the hub directly: no HTTP server, no
-WebSocket, no browser. `ymux --web` still serves the old web UI (Edge/Chrome in app mode) until the
-native one reaches parity.
+WebSocket, no browser. It replaced the browser UI (Edge/Chrome in app mode), which has been removed;
+`ymux --no-window` runs the hub headless, as `ymux server` does.
 
 ## Rune APIs used
 
@@ -21,7 +21,7 @@ native one reaches parity.
 | Pane sizes | `Cx::layout_size(key)` → rows/cols → `Pane::resize` |
 | Focus in/out | `App::on_focus` → `ESC [ I` / `ESC [ O` when the program enabled focus reports |
 | Squircles | `El::continuous_corners()` for buttons, cards and dialogs; the logo and New button are a superellipse (n = 5) drawn with `canvas` |
-| Icons | `Icon::svg` with the same Lucide / OpenAI icon paths the web UI uses |
+| Icons | `Icon::svg` with the same Lucide / OpenAI icon paths the web UI used (`assets/icons`, `tools/gen_icons.py`) |
 | Overlays | `El::modal`, `.absolute`, `.anchored` (palette, usage, toasts) |
 | Open a URL | `Tx::open_url` (browser panes open in the system browser) |
 | Screenshots in CI / here | Rune's headless `--snap` (debug builds), lavapipe on Linux |
@@ -41,4 +41,4 @@ native one reaches parity.
 1. Window + one terminal pane: grid, colours, attributes, cursor, wide chars, block elements, keys,
    paste, resize.
 2. Splits with draggable dividers, sidebar, top bar, pane headers, states, attention ring, toasts.
-3. Command palette, usage modal, light and dark themes, every shortcut. Then delete the web UI.
+3. Command palette, usage modal, light and dark themes, every shortcut. Then delete the web UI (done).
