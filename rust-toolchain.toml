@@ -1,0 +1,4 @@
+# Rune (the native window, src/gui) needs Rust 1.99; this matches the toolchain Rune pins.
+[toolchain]
+channel = "1.99.1"
+components = ["clippy", "rustfmt"]

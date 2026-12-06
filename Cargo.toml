@@ -2,6 +2,7 @@
 name = "ymux"
 version = "0.1.1"
 edition = "2024"
+rust-version = "1.99"
 description = "A terminal multiplexer for AI coding agents: Windows-first, cache-aware, with agent-to-agent messaging"
 license = "MIT"
 
@@ -27,6 +28,14 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util", "io-std", "signal"] }
 vt100 = "0.18.1"
+# The native window (src/gui). Pinned to one `dev` rev of Rune; the [patch.crates-io] block below
+# must use the same URL and rev (Rune's README, "Depending on Rune").
+rune = { git = "https://github.com/anomalyco/rune", rev = "cd14bcba7d5c1778177d0c47c832605f2da0db1e", optional = true }
+
+[features]
+default = ["gui"]
+# The Rune desktop window. Without it, `ymux` serves the web UI only.
+gui = ["dep:rune"]
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61.2", features = ["Win32_System_Console", "Win32_System_LibraryLoader"] }
@@ -39,3 +48,16 @@ reqwest = { version = "0.13.5", default-features = false, features = ["rustls", 
 [profile.release]
 lto = "thin"
 strip = true
+
+# Rune patches these crates; Cargo does not inherit a dependency's patches, so they are
+# repeated here at the same rev as the `rune` dependency.
+[patch.crates-io]
+winit = { git = "https://github.com/anomalyco/rune", rev = "cd14bcba7d5c1778177d0c47c832605f2da0db1e" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "cd14bcba7d5c1778177d0c47c832605f2da0db1e" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "cd14bcba7d5c1778177d0c47c832605f2da0db1e" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "cd14bcba7d5c1778177d0c47c832605f2da0db1e" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "cd14bcba7d5c1778177d0c47c832605f2da0db1e" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "cd14bcba7d5c1778177d0c47c832605f2da0db1e" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "cd14bcba7d5c1778177d0c47c832605f2da0db1e" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "cd14bcba7d5c1778177d0c47c832605f2da0db1e" }
+accesskit_unix = { git = "https://github.com/anomalyco/rune", rev = "cd14bcba7d5c1778177d0c47c832605f2da0db1e" }
