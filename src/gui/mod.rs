@@ -691,8 +691,10 @@ impl Gui {
         let Some(p) = focus.as_deref().and_then(|f| self.ui.pane(f)) else { return };
         (Ask::RenamePane(p.id.clone()), model::pane_name(p))
       }
-      Ask::RenameWorkspace(_) => {
-        let Some(w) = self.ui.active_ws() else { return };
+      // A workspace by id (a double-clicked row), else the one shown.
+      Ask::RenameWorkspace(id) => {
+        let w = if id.is_empty() { self.ui.active_ws() } else { self.ui.workspaces.iter().find(|w| w.id == id) };
+        let Some(w) = w else { return };
         (Ask::RenameWorkspace(w.id.clone()), w.name.clone())
       }
       Ask::Url => (Ask::Url, "http://localhost:3000".to_string()),

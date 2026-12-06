@@ -50,15 +50,23 @@ fn crumbs(s: &Gui, ui: &Ui) -> El {
   let mut c = row().grow(1.0).min_w(0.0).gap(4.0).items_center();
   let Some(w) = s.ui.active_ws() else { return c };
   let crumb = |t: String, strong: bool| {
-    row().px(6.0).py(3.0).radius(5.0).min_w(0.0).shrink().child(
-      text(t)
-        .font(ui_font(13.5, if strong { 500.0 } else { 400.0 }))
-        .color(if strong { ui.text } else { ui.text3 })
-        .nowrap()
-        .truncate(),
-    )
+    let mut label = text(t).font(ui_font(13.5, if strong { 500.0 } else { 400.0 })).color(if strong { ui.text } else { ui.text3 }).nowrap().truncate();
+    if !strong {
+      // `.c.click:hover`: the workspace crumb renames on a double click.
+      label = label.group_color(ui.text2);
+    }
+    row().px(6.0).py(3.0).radius(5.0).min_w(0.0).shrink().child(label)
   };
-  c = c.child(crumb(w.name.clone(), false));
+  let id = w.id.clone();
+  c = c.child(
+    crumb(w.name.clone(), false)
+      .key("crumb-ws")
+      .hover_group()
+      .hover(ui.hover)
+      .cursor(rune::Cursor::Pointer)
+      .help("Double-click to rename")
+      .on_double_press(move |s: &mut Gui| s.ask(crate::gui::view::palette::Ask::RenameWorkspace(id.clone()))),
+  );
   let focus = w.focus.as_deref();
   let p = focus.and_then(|f| w.panes.iter().find(|p| p.id == f));
   let b = focus.and_then(|f| w.browsers.iter().find(|b| b.id == f));

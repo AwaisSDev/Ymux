@@ -132,7 +132,7 @@ fn workspace(s: &Gui, ui: &Ui, w: &Ws) -> El {
   let open = !s.folded.contains(&w.id);
   let current = s.ui.active.as_deref() == Some(w.id.as_str());
   let attn = w.panes.iter().filter(|p| p.attention).count();
-  let (id1, id2, id3) = (w.id.clone(), w.id.clone(), w.id.clone());
+  let (id1, id2, id3, id4) = (w.id.clone(), w.id.clone(), w.id.clone(), w.id.clone());
   let twisty = row()
     .w(18.0)
     .h(18.0)
@@ -163,6 +163,7 @@ fn workspace(s: &Gui, ui: &Ui, w: &Ws) -> El {
     .hover_group()
     .help(model::tilde(&w.cwd))
     .on_press(move |s: &mut Gui| s.select_workspace(&id3))
+    .on_double_press(move |s: &mut Gui| s.ask(crate::gui::view::palette::Ask::RenameWorkspace(id4.clone())))
     .child(twisty)
     .child(icon(&icons::FOLDER, 15.0).color(ui.text3))
     .child(text(w.name.clone()).font(ui_font(14.0, 500.0)).color(if current { ui.text } else { ui.text2 }).group_color(ui.text).nowrap().truncate().grow(1.0))
