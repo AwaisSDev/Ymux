@@ -143,7 +143,7 @@ jobs:
 
             - Windows 10/11: download ymux.exe and double-click it.
             - macOS (Apple silicon and Intel): download ymux-macos, run `chmod +x ymux-macos`, then open it.
-            - Linux (x86_64): download ymux-linux, run `chmod +x ymux-linux`, then run it. It opens in Chrome or Chromium as an app window.
+            - Linux (x86_64): download ymux-linux, run `chmod +x ymux-linux`, then run it. It opens the YMUX window.
           files: dist/*
 
   release-macos:
