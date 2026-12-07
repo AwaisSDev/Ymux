@@ -89,18 +89,6 @@ h1 { font-size: clamp(42px, 5.8vw, 82px); line-height: 1; letter-spacing: -.05em
 .hero .win .frame { --r: 14px; padding: 5px; background: rgba(255, 255, 255, .2); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25), 0 40px 80px rgba(10, 30, 90, .35); }
 .hero .win img { --r: 10px; width: 100%; height: auto; aspect-ratio: 1440 / 900; background: #0b0b0b; }
 
-/* Agent tiles: matte app icons with continuous (squircle) corners, tilted a little. */
-.coin { --s: 64px; --r: calc(var(--s) * .2); --face: #fff; --ink: #111214; position: absolute; z-index: 3; width: var(--s); height: var(--s); display: grid; place-items: center; color: var(--ink); background: var(--face);
-  box-shadow: 0 0 0 1px rgba(17, 18, 20, .06), 0 calc(var(--s) * .16) calc(var(--s) * .36) rgba(20, 60, 120, .2); transform: rotate(var(--rot, 0deg)); animation: bob 7s ease-in-out infinite; }
-.coin .lg, .coin .ic { width: 50%; height: 50%; font-size: calc(var(--s) * .5); }
-.coin.k-claude { --face: #D97757; --ink: #fff; }
-.coin.k-gemini { --face: #FFFFFF; }
-.coin.k-openai { --face: #111214; --ink: #fff; }
-.coin.c1 { --s: 74px; --rot: -10deg; }
-.coin.c3 { --s: 66px; --rot: 9deg; animation-delay: -4s; }
-.coin.c4 { --s: 58px; --rot: -8deg; animation-delay: -1s; }
-@keyframes bob { 50% { translate: 0 -9px; } }
-
 /* Chips and statement */
 .statement { padding: 104px 0 108px; text-align: center; margin-top: 64px; }
 .chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 0; margin-bottom: 40px; }
@@ -176,10 +164,6 @@ kbd { --r: 7px; display: inline-flex; align-items: center; height: 26px; padding
 .one code { font-size: 13.5px; white-space: nowrap; overflow-x: auto; }
 .one code span { opacity: .6; }
 .one .pill { height: 32px; padding: 0 12px; font-size: 13px; }
-.band .coin { z-index: 1; }
-.band .coin.c1 { left: auto; right: 22%; top: 18%; }
-.band .coin.c4 { --s: 62px; right: 9%; top: 40%; }
-.band .coin.c3 { --s: 56px; right: 30%; top: 54%; }
 
 /* Footer: light, the links up top, and a blue pixel landscape along the bottom. */
 footer { position: relative; background: #FAF7F0; color: var(--ink); font-size: 15px; overflow: hidden; }
@@ -198,7 +182,7 @@ footer { position: relative; background: #FAF7F0; color: var(--ink); font-size: 
 footer a { text-decoration: none; }
 .ft-cols a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding: 22px 0 0; border-top: 1px solid #E8E3D7; font-size: 14.5px; }
-.scene { position: relative; height: clamp(190px, 24vw, 340px); margin-top: 8px; }
+.scene { position: relative; height: clamp(120px, 16vw, 230px); margin-top: 8px; }
 .scene canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; }
 
 /* Agent logos */
@@ -228,13 +212,11 @@ footer a { text-decoration: none; }
   section { padding: 84px 0; }
   .steps, .feats { grid-template-columns: 1fr; }
   .band .in { padding: 72px 0 130px; }
-  .band .coin.c1 { right: 8%; top: 6%; } .band .coin.c3, .band .coin.c4 { display: none; }
   .ft-top { padding: 56px 0 44px; }
   .ft-cols { grid-template-columns: 1fr 1fr; gap: 28px 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .coin { animation: none; }
   .pill, .nav-links a, .faq summary .pm::before, .faq summary .pm::after { transition: none; }
 }
 </style>
@@ -362,9 +344,6 @@ free models included
 
 <section class="band" id="download" aria-labelledby="dl-h">
   <canvas data-sky="band" aria-hidden="true"></canvas>
-  <span class="sq coin c1 k-claude" aria-hidden="true"><svg class="lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#lg-claude-mono"/></svg></span>
-  <span class="sq coin c3 k-openai" aria-hidden="true"><svg class="lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#lg-openai"/></svg></span>
-  <span class="sq coin c4 k-gemini" aria-hidden="true"><svg class="lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#lg-gemini"/></svg></span>
   <div class="wrap in">
     <h2 id="dl-h">Ready to give your agents one window?</h2>
     <p class="sub">One file, no installer. YMUX opens in its own native window.</p>
@@ -508,8 +487,8 @@ free models included
     };
     hills(front, [{ ...grass, top: (x) => ridge(x, W, wT + wH * line(x / W), Math.max(1.5, wH * .008), 7.7) }], 0);
     front.done();
-    // The footer: a landscape in blues only: far hills, near hills with a few trees, a lake.
-    const foot = document.querySelector("[data-scene=foot]"), fs = surface(foot, P), fw = fs.w, fh = fs.h, lake = Math.round(fh * .64);
+    // The footer: a landscape in blues only: far hills, near hills with a few trees.
+    const foot = document.querySelector("[data-scene=foot]"), fs = surface(foot, P), fw = fs.w, fh = fs.h;
     hills(fs, [
       { top: (x) => ridge(x, fw, fh * .16, fh * .1, 2.2), rim: hex("#B9CCF6"), lit: hex("#A6BEF4"), body: hex("#94B0F1") },
       { top: (x) => ridge(x, fw, fh * .36, fh * .08, 5.6), rim: hex("#86A5F0"), lit: hex("#6F93EC"), body: hex("#5A83E8") },
@@ -520,20 +499,10 @@ free models included
       const x = Math.floor(trees() * fw), base = Math.round(ridge(x, fw, fh * .52, fh * .05, 9.1)), th = 4 + Math.floor(trees() * 6);
       for (let y = 0; y < th; y++) { const half = Math.floor((y / th) * 3); for (let i = -half; i <= half; i++) fs.put(x + i, base - th + y, i < 0 ? treeLit : tree); }
     }
-    // The lake mirrors what is above it, broken into ripples.
-    for (let y = lake; y < fh; y++) {
-      const src = lake - (y - lake) - 1;
-      for (let x = 0; x < fw; x++) {
-        const ripple = (y - lake) % 3 === 2 && (((((x + y * 5) >> 2) * 73856093) ^ (y * 19349663)) >>> 0) % 9 === 0, row = Math.max(0, src);
-        const i = (row * fw + x) * 4;
-        fs.put(x, y, ripple ? hex("#C9D8F8") : [fs.data[i] || 0x6F, fs.data[i + 1] || 0x93, fs.data[i + 2] || 0xEC].map((v, k) => Math.round(v * .82 + [0x3D, 0x6C, 0xE2][k] * .18)));
-      }
-    }
-    for (let x = 0; x < fw; x++) fs.put(x, lake, hex("#DCE6FA"));
     fs.done();
     // The download band.
     const band = surface(document.querySelector("[data-sky=band]"), P);
-    sky(band, band.h * .9, 9, innerWidth < 900 ? .72 : .58); // clouds keep clear of the headline
+    sky(band, band.h * .9, 9, .58, SKY, innerWidth < 900 ? () => false : null); // clouds keep clear of the headline
     hills(band, [
       { top: (x) => ridge(x, band.w, band.h * .8, band.h * .05, 2.4), rim: hex("#B9E3C1"), lit: hex("#9BD3A8"), body: hex("#86C79A") },
       { top: (x) => ridge(x, band.w, band.h * .9, band.h * .035, 6.1), rim: hex("#A6E07A"), lit: hex("#5DBA4F"), body: hex("#3F9B44"), tufts: true },
@@ -559,7 +528,7 @@ free models included
   const shape = (el) => {
     const w = el.offsetWidth, h = el.offsetHeight;
     if (!w || !h) return;
-    const r = el.classList.contains("coin") ? w * .2 : parseFloat(getComputedStyle(el).getPropertyValue("--r")) || 18;
+    const r = parseFloat(getComputedStyle(el).getPropertyValue("--r")) || 18;
     el.style.borderRadius = "0";
     el.style.clipPath = `path('${path(w, h, r)}')`;
   };
