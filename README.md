@@ -36,3 +36,5 @@ Website visitors and page views come from Vercel Web Analytics (Analytics tab in
 ## Icons
 
 The icons inside `index.html` are from Lunicons (https://lunicons.app) and are not covered by this project's license. You may use them as part of this project and its forks. To use them anywhere else, get a license at https://lunicons.app/license.
+
+The agent logos (Claude, OpenAI, Gemini, OpenCode) are drawn from Lobe Icons (https://github.com/lobehub/lobe-icons, MIT). The marks are trademarks of their owners and appear only to say which agents YMUX runs.
