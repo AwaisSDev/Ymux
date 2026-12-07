@@ -2,9 +2,9 @@
 
 The landing page for [YMUX](https://github.com/AwaisSDev/Ymux). One static page, no build step.
 
-- `index.html`: the page (light and dark follow the visitor's system setting)
-- `app-light.webp`, `app-dark.webp`: the app, shot from the real YMUX in each theme
-- `os-windows.png`, `os-linux.png`: download card logos
+- `index.html`: the page. The skies and hills are pixel art drawn by a small script in it.
+- `app.webp`, `app.jpg`: the app with four agents, rendered from the walkthrough that recreates the real window
+- `og.jpg`: the link preview image
 
 Download buttons point at `https://github.com/AwaisSDev/Ymux/releases/latest/download/<file>`,
 so they always serve the newest release without editing this page.
@@ -32,3 +32,7 @@ Setup in Vercel:
 4. Redeploy.
 
 Website visitors and page views come from Vercel Web Analytics (Analytics tab in Vercel).
+
+## Icons
+
+The icons inside `index.html` are from Lunicons (https://lunicons.app) and are not covered by this project's license. You may use them as part of this project and its forks. To use them anywhere else, get a license at https://lunicons.app/license.
