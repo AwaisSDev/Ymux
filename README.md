@@ -54,12 +54,13 @@ ymux setup                # optional: hooks in ~/.claude/settings.json + the ymu
 
 `ymux --no-window` starts without the window: it runs the server and the first pane headless, as `ymux server` does. A build without the `gui` feature opens the terminal UI instead.
 
+- **Onboarding:** the first time the window opens it asks what to call you (it stays in `window.json` in the data dir, never uploaded), then plays a 30-second walkthrough you can pause, replay or skip. `Ctrl+K` → "Watch the walkthrough" plays it again. On Linux the video opens in your system player.
 - **Sidebar:** one card per workspace, showing its latest notification, branch and folder, a chip per pane with a state dot, and a blue badge for panes that want you.
 - **Panes:** each has a header with the agent icon, title, branch and folder, status pills, cache hit rate and cost, unread messages, a state chip (Working / Done / Needs you), and split and close buttons. A pane that wants you gets a pulsing blue ring.
 - **Browser panes** (`Ctrl+Shift+B`, or `ymux rpc browser.open '{"url":"localhost:3000"}'`): the page opens in your browser, and the pane keeps an "Open again" button.
 - **Toasts** in the window, and desktop notifications when the window is in the background.
 - **Splits:** drag the gaps between panes to resize.
-- **Command palette** (`Ctrl+K`): new terminal, Claude, Codex or Gemini panes, browser, workspace, rename, close, cache mode and keep-alive, quit. Type a URL to open it in a browser pane, or a command to run it in a new pane.
+- **Command palette** (`Ctrl+K`): new terminal, Claude, Codex or Gemini panes, browser, workspace, rename, close, cache mode and keep-alive, the walkthrough, quit. Type a URL to open it in a browser pane, or a command to run it in a new pane.
 
 | Shortcut | Action |
 |---|---|
