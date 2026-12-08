@@ -13,6 +13,7 @@ pub mod icons;
 pub mod input;
 pub mod model;
 pub mod notify;
+pub mod onboard;
 pub mod term_view;
 pub mod theme;
 mod view;
@@ -112,6 +113,13 @@ pub struct Gui {
   /// Where each split is, by `workspace/path` (for dragging its divider).
   pub split_rects: HashMap<String, [f32; 4]>,
   title: String,
+  /// What to call you (window.json), and whether onboarding was done.
+  pub name: String,
+  onboarded: bool,
+  /// Onboarding, or the walkthrough opened again from the palette.
+  pub onboard: Option<onboard::Onboard>,
+  /// Decodes images (the walkthrough's still on Linux); made in setup.
+  images: Option<rune::ImageCache>,
 }
 
 fn prefs_path() -> std::path::PathBuf {
@@ -124,6 +132,9 @@ impl Gui {
     let dark = prefs["theme"].as_str() != Some("light");
     let font_size = prefs["font_size"].as_f64().map(|v| v as f32).unwrap_or(theme::FONT_DEFAULT).clamp(theme::FONT_MIN, theme::FONT_MAX);
     let (events_tx, events) = std::sync::mpsc::channel();
+    let name = onboard::clean_name(prefs["name"].as_str().unwrap_or(""));
+    let onboarded = prefs["onboarded"].as_bool().unwrap_or(false);
+    let first_run = (!onboarded).then(|| onboard::Onboard::new(onboard::Step::Name, &name, false));
     Gui {
       hub,
       rt,
@@ -160,11 +171,18 @@ impl Gui {
       pane_rects: HashMap::new(),
       split_rects: HashMap::new(),
       title: String::new(),
+      name,
+      onboarded,
+      onboard: first_run,
+      images: None,
     }
   }
 
   fn save_prefs(&self) {
-    let v = serde_json::json!({"theme": if self.dark { "dark" } else { "light" }, "font_size": self.font_size, "sidebar": self.sidebar});
+    let mut v = serde_json::json!({"theme": if self.dark { "dark" } else { "light" }, "font_size": self.font_size, "sidebar": self.sidebar, "onboarded": self.onboarded});
+    if !self.name.is_empty() {
+      v["name"] = self.name.clone().into();
+    }
     let _ = std::fs::create_dir_all(crate::hooks::data_dir());
     let _ = std::fs::write(prefs_path(), v.to_string());
   }
@@ -177,6 +195,7 @@ impl Gui {
 
   fn setup(&mut self, waker: Waker) {
     self.waker = Some(waker.clone());
+    self.images = Some(rune::ImageCache::new(waker.clone()));
     let w = waker.clone();
     self.notifier = notify::Notifier::start(self.events_tx.clone(), move || w());
     let hub = self.hub.clone();
@@ -428,6 +447,8 @@ impl Gui {
       tx.set_title(title.clone());
       self.title = title;
     }
+    // The walkthrough's controls follow the player (time, play or pause, the end).
+    changed |= self.onboard.as_ref().is_some_and(|o| o.player.is_some());
     let before = self.toasts.len();
     self.toasts.retain(|t| t.until > now);
     changed | (self.toasts.len() != before)
@@ -778,6 +799,7 @@ impl Gui {
       Action::Ask(k) => self.ask(k),
       Action::Jump => self.jump_to_attention(),
       Action::Usage => self.open_usage(),
+      Action::Walkthrough => self.open_walkthrough(),
       Action::Zoom => self.zoomed = !self.zoomed,
       Action::ClosePane => {
         if let Some(f) = self.active_focus() {
@@ -799,6 +821,9 @@ impl Gui {
   }
 
   fn on_key(&mut self, ev: &KeyEvent, tx: &mut Tx) -> bool {
+    if self.onboard.is_some() {
+      return self.onboard_key(ev);
+    }
     if self.palette.is_some() || self.usage {
       return view::overlay_key(self, ev, tx);
     }

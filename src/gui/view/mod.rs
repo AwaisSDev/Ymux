@@ -2,6 +2,7 @@
 //! the old web UI's index.html and CSS: sidebar, top bar, then the stage with the
 //! active workspace's split tree.
 
+mod onboard;
 pub mod palette;
 mod sidebar;
 mod topbar;
@@ -49,7 +50,9 @@ pub fn root(s: &Gui, cx: &mut Cx<Gui>) -> El {
   if !s.toasts.is_empty() {
     r = r.child(toasts(s, &ui, cx));
   }
-  if s.palette.is_some() {
+  if s.onboard.is_some() {
+    r = r.child(onboard::view(s, &ui, cx));
+  } else if s.palette.is_some() {
     r = r.child(palette::view(s, &ui, cx));
   } else if s.usage {
     r = r.child(usage::view(s, &ui, cx));
