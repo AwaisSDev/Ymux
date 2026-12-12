@@ -1163,6 +1163,14 @@ impl Hub {
     let need = |k: &str| s(k).ok_or_else(|| anyhow!("missing parameter {k}"));
     match method {
       "ping" => Ok(json!("pong")),
+      // `ymux` again while the window is open: that window comes forward instead.
+      "app.raise" => {
+        let window = self.state.lock().unwrap().gui_size.is_some();
+        if window {
+          self.emit(json!({"type": "app.raise"}));
+        }
+        Ok(json!(window))
+      }
       "info" => Ok(json!({
         "version": VERSION,
         "protocol": crate::protocol::PROTOCOL_VERSION,

@@ -17,6 +17,7 @@ pub mod onboard;
 pub mod term_view;
 pub mod theme;
 mod view;
+pub mod window;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -37,6 +38,15 @@ use crate::layout::Split;
 use crate::server::ServerOptions;
 
 pub const MAC: bool = cfg!(target_os = "macos");
+
+/// Seconds between two reads of the hub's snapshot while it keeps changing.
+const UI_MIN_GAP: f64 = 0.06;
+/// Seconds between two redraws of terminals that only stream output (about 30 a second): an
+/// agent printing flat out would otherwise redraw the whole window at the display's rate. Right
+/// after the person types, scrolls or clicks, terminals redraw at once.
+const STREAM_GAP: f64 = 0.033;
+/// How long after the person's last input terminals redraw at once.
+const INPUT_HOT: f64 = 0.3;
 
 /// One pane's terminal as the window has it.
 pub struct Term {
@@ -104,8 +114,13 @@ pub struct Gui {
   /// A split divider being dragged: (workspace, path, ratio).
   pub drag_ratio: Option<(String, String, f32)>,
   drag_until: f64,
-  /// Precise Ctrl + wheel delta not yet turned into a font step.
+  /// Precise Ctrl + wheel delta not yet turned into a font step, and when the wheel last
+  /// stepped the font.
   font_wheel: f32,
+  font_wheel_at: f64,
+  /// When the person last typed, clicked or scrolled, and when terminals were last redrawn.
+  input_at: f64,
+  snap_at: f64,
   /// Rows and columns of a pane filling the stage (new panes start at it).
   stage_size: (u16, u16),
   /// Where each visible pane is, in window points (for moving focus).
@@ -118,19 +133,41 @@ pub struct Gui {
   onboarded: bool,
   /// Onboarding, or the walkthrough opened again from the palette.
   pub onboard: Option<onboard::Onboard>,
-  /// Decodes images (the walkthrough's still on Linux); made in setup.
+  /// Takes edits meant for a text field that has just gone.
+  pub spare_edit: rune::TextEdit,
+  /// Decodes images (the walkthrough's slides); made in setup.
   images: Option<rune::ImageCache>,
+  /// Where the window is (window.json keeps it), and since when it is unsaved.
+  placement: Option<rune::WindowPlacement>,
+  placement_changed: Option<f64>,
 }
 
 fn prefs_path() -> std::path::PathBuf {
   crate::hooks::data_dir().join("window.json")
 }
 
+/// window.json's layout. 2: the window's placement, and text sizes from before pinch-zoom was
+/// tamed are not trusted.
+const PREFS_VERSION: u64 = 2;
+
+/// The terminal text size window.json keeps. Before version 2 a touchpad pinch (Ctrl + wheel on
+/// Windows) could blow the text up by accident and it was kept; such a size goes back to the
+/// default once.
+fn saved_font_size(prefs: &Value) -> f32 {
+  let size = prefs["font_size"].as_f64().map(|v| v as f32).filter(|v| v.is_finite()).unwrap_or(theme::FONT_DEFAULT).clamp(theme::FONT_MIN, theme::FONT_MAX);
+  let old = prefs["version"].as_u64().unwrap_or(1) < 2;
+  if old && size > theme::FONT_DEFAULT + 3.0 { theme::FONT_DEFAULT } else { size }
+}
+
+fn load_prefs() -> Value {
+  std::fs::read(prefs_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).filter(Value::is_object).unwrap_or_default()
+}
+
 impl Gui {
   fn new(hub: Arc<Hub>, rt: tokio::runtime::Handle, first: Vec<String>) -> Gui {
-    let prefs: Value = std::fs::read(prefs_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let prefs = load_prefs();
     let dark = prefs["theme"].as_str() != Some("light");
-    let font_size = prefs["font_size"].as_f64().map(|v| v as f32).unwrap_or(theme::FONT_DEFAULT).clamp(theme::FONT_MIN, theme::FONT_MAX);
+    let font_size = saved_font_size(&prefs);
     let (events_tx, events) = std::sync::mpsc::channel();
     let name = onboard::clean_name(prefs["name"].as_str().unwrap_or(""));
     let onboarded = prefs["onboarded"].as_bool().unwrap_or(false);
@@ -167,6 +204,9 @@ impl Gui {
       drag_ratio: None,
       drag_until: 0.0,
       font_wheel: 0.0,
+      font_wheel_at: f64::MIN,
+      input_at: f64::MIN,
+      snap_at: f64::MIN,
       stage_size: (0, 0),
       pane_rects: HashMap::new(),
       split_rects: HashMap::new(),
@@ -174,17 +214,39 @@ impl Gui {
       name,
       onboarded,
       onboard: first_run,
+      spare_edit: rune::TextEdit::new(""),
       images: None,
+      placement: window::placement_from(&prefs["window"]),
+      placement_changed: None,
     }
   }
 
   fn save_prefs(&self) {
-    let mut v = serde_json::json!({"theme": if self.dark { "dark" } else { "light" }, "font_size": self.font_size, "sidebar": self.sidebar, "onboarded": self.onboarded});
+    let mut v = serde_json::json!({"version": PREFS_VERSION, "theme": if self.dark { "dark" } else { "light" }, "font_size": self.font_size, "sidebar": self.sidebar, "onboarded": self.onboarded});
     if !self.name.is_empty() {
       v["name"] = self.name.clone().into();
     }
+    if let Some(p) = &self.placement {
+      v["window"] = window::placement_json(p);
+    }
     let _ = std::fs::create_dir_all(crate::hooks::data_dir());
-    let _ = std::fs::write(prefs_path(), v.to_string());
+    // Written whole, then moved over the old file, so a crash never leaves half a file.
+    let tmp = prefs_path().with_extension("json.tmp");
+    if std::fs::write(&tmp, v.to_string()).is_ok() && std::fs::rename(&tmp, prefs_path()).is_err() {
+      let _ = std::fs::remove_file(&tmp);
+    }
+  }
+
+  /// The window moved, resized or was maximized: saved a moment after it settles.
+  fn placement_moved(&mut self, p: rune::WindowPlacement) {
+    // A minimized window's frame is off screen (-32000 on Windows); keep the last real one.
+    if p.minimized || p.content_size.0 == 0 || p.content_size.1 == 0 {
+      return;
+    }
+    if self.placement != Some(p) {
+      self.placement = Some(p);
+      self.placement_changed = Some(self.now);
+    }
   }
 
   fn wake(&self) {
@@ -419,6 +481,13 @@ impl Gui {
       changed = true;
     }
     while let Ok(ev) = self.events.try_recv() {
+      if ev["type"] == "app.raise" {
+        // `ymux` was started again: this window comes forward rather than a second app.
+        rune_notify::bring_to_front();
+        tx.focus_window("main");
+        changed = true;
+        continue;
+      }
       if ev["type"] == "notification.click" {
         // A desktop notification clicked: the window comes forward on its pane.
         rune_notify::bring_to_front();
@@ -430,15 +499,33 @@ impl Gui {
       }
       changed |= self.on_event(&ev);
     }
-    if self.hub.dirty.swap(false, Ordering::Relaxed) || now - self.ui_at > 0.25 || self.ui_at < 0.0 {
+    // The hub's snapshot: at once after an action (ui_at < 0), every quarter second for states
+    // that change with time, and when the hub says something changed, but at most every
+    // UI_MIN_GAP: output marks the hub dirty on every write, and an agent streaming into a
+    // pane would otherwise rebuild it every frame.
+    let since = now - self.ui_at;
+    let hub_dirty = self.hub.dirty.load(Ordering::Relaxed);
+    if self.ui_at < 0.0 || since > 0.25 || (hub_dirty && since >= UI_MIN_GAP) {
+      self.hub.dirty.store(false, Ordering::Relaxed);
       self.ui_at = now;
       changed |= self.refresh_ui();
+    } else if hub_dirty {
+      tx.wake_after(Duration::from_secs_f64((UI_MIN_GAP - since).max(0.005)));
     }
     // Headless runs and windows that never lay out still get a first pane.
     if self.first.is_some() && now > 3.0 {
       self.start_first();
     }
-    changed |= self.snapshot_dirty();
+    // Terminals: at once while the person is at the keys, else paced (STREAM_GAP).
+    let since = now - self.snap_at;
+    if now - self.input_at < INPUT_HOT || since >= STREAM_GAP {
+      if self.snapshot_dirty() {
+        self.snap_at = now;
+        changed = true;
+      }
+    } else if self.terms.values().any(|t| t.dirty.load(Ordering::Relaxed)) {
+      tx.wake_after(Duration::from_secs_f64((STREAM_GAP - since).max(0.002)));
+    }
     if self.usage {
       changed |= self.refresh_history(false);
     }
@@ -447,8 +534,12 @@ impl Gui {
       tx.set_title(title.clone());
       self.title = title;
     }
-    // The walkthrough's controls follow the player (time, play or pause, the end).
-    changed |= self.onboard.as_ref().is_some_and(|o| o.player.is_some());
+    // The walkthrough moves on by itself while it plays.
+    changed |= self.onboard_tick();
+    if self.placement_changed.is_some_and(|t| now - t > 1.0) {
+      self.placement_changed = None;
+      self.save_prefs();
+    }
     let before = self.toasts.len();
     self.toasts.retain(|t| t.until > now);
     changed | (self.toasts.len() != before)
@@ -667,6 +758,7 @@ impl Gui {
   }
 
   pub fn paste(&mut self, text: &str) {
+    self.input_at = self.now;
     let Some(id) = self.active_focus() else { return };
     if text.is_empty() {
       return;
@@ -821,6 +913,7 @@ impl Gui {
   }
 
   fn on_key(&mut self, ev: &KeyEvent, tx: &mut Tx) -> bool {
+    self.input_at = self.now;
     if self.onboard.is_some() {
       return self.onboard_key(ev);
     }
@@ -851,6 +944,7 @@ impl Gui {
   /// lines on a triple. `Drag::data` holds `-(1 + cell)` for a reported
   /// gesture, so motion is reported once per cell.
   pub fn term_drag(&mut self, id: &str, d: &mut rune::Drag) {
+    self.input_at = self.now;
     let m = self.metrics;
     if d.phase == rune::Phase::Down {
       self.focus_pane(id);
@@ -903,11 +997,13 @@ impl Gui {
     }
   }
 
-  /// Ctrl + wheel: a step per notch; precise deltas (trackpads) gather
-  /// [`input::FONT_WHEEL_STEP`] points a step so one gesture doesn't race.
+  /// Ctrl + wheel: a step per notch; precise deltas (trackpads, and pinches on Windows) gather
+  /// [`input::FONT_WHEEL_STEP`] points a step, and steps come at most every
+  /// [`input::FONT_WHEEL_GAP`], so one gesture can't race the text to its largest size.
   pub fn wheel_font(&mut self, dy: f32, precise: bool) {
-    let steps = input::font_wheel_steps(&mut self.font_wheel, dy, precise);
+    let steps = input::font_wheel_steps(&mut self.font_wheel, dy, precise, self.now - self.font_wheel_at);
     if steps != 0 {
+      self.font_wheel_at = self.now;
       self.set_font_size(self.font_size + steps as f32);
     }
   }
@@ -915,6 +1011,7 @@ impl Gui {
   /// Mouse wheel over a pane: scrollback, or arrow keys / wheel reports for
   /// full-screen programs (as xterm.js).
   pub fn wheel(&mut self, id: &str, dy: f32, row: u16, col: u16) {
+    self.input_at = self.now;
     let ch = self.metrics.cell_h;
     let Some(t) = self.terms.get_mut(id) else { return };
     t.wheel += dy / ch;
@@ -975,8 +1072,9 @@ pub fn run(server: &ServerOptions, first: Vec<String>) -> Result<()> {
   hide_own_console();
   notify::register(&hub.cfg.data_dir);
   rune::text::add_font(theme::GEIST_MONO.to_vec());
-  let mut spec = AppSpec::new("YMUX", (1440.0, 900.0), || unreachable!(), view::root);
-  spec.min_size = Some((640.0, 420.0));
+  let saved = window::placement_from(&load_prefs()["window"]);
+  let mut spec = AppSpec::new("YMUX", window::DEFAULT_SIZE, || unreachable!(), view::root);
+  spec.min_size = Some(window::MIN_SIZE);
   spec.families = ("Inter", "Geist Mono");
   spec.setup = Some(|s: &mut Gui, w| s.setup(w));
   spec.poll = Some(|s: &mut Gui, t, tx| s.poll(t, tx));
@@ -984,9 +1082,30 @@ pub fn run(server: &ServerOptions, first: Vec<String>) -> Result<()> {
   // command line is ymux's.
   let rune_args: Vec<String> = std::env::var("YMUX_RUNE_ARGS").map(|v| v.split_whitespace().map(str::to_string).collect()).unwrap_or_default();
   let h = hub.clone();
-  App::new(spec)
-    .args(rune_args)
-    .init(move || Gui::new(h, rt, first))
+  let app = App::new(spec).args(rune_args).init(move || Gui::new(h, rt, first));
+  // Where it was left, else centred; either way no bigger than the screen.
+  let app = match saved {
+    Some(p) => app.window_placement(p),
+    None => app.centered(),
+  };
+  app
+    // A standard title bar on macOS too. Rune's default lays the view under a transparent one,
+    // where the traffic lights would cover the sidebar's logo and only a bare strip at the top
+    // would move the window. Windows and Linux keep their native frame either way.
+    .chrome(rune::Chrome { full_size_content: false, ..rune::Chrome::DEFAULT })
+    // A panic in the window's code shows Rune's Reload screen instead of ending the process,
+    // which would take every pane's program with it.
+    .recover_panics(true)
+    .on_window(window::fit_to_display)
+    .on_placement(|s: &mut Gui, p, _| {
+      s.placement_moved(p);
+      false
+    })
+    .on_quit(|s: &mut Gui, _| {
+      if s.placement_changed.take().is_some() {
+        s.save_prefs();
+      }
+    })
     .on_key_capture(|s: &mut Gui, ev, tx| s.on_key(ev, tx))
     .on_focus(|s: &mut Gui, focused, _| {
       s.window_focused = focused;
@@ -1000,4 +1119,19 @@ pub fn run(server: &ServerOptions, first: Vec<String>) -> Result<()> {
   }
   running.runtime.shutdown_timeout(Duration::from_millis(300));
   Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn blown_up_text_from_old_versions_resets_once() {
+    let size = |v: Value| saved_font_size(&v);
+    assert_eq!(size(serde_json::json!({"font_size": 24.0})), theme::FONT_DEFAULT, "an old pinch");
+    assert_eq!(size(serde_json::json!({"font_size": 15.0})), 15.0, "a small change is kept");
+    assert_eq!(size(serde_json::json!({"version": 2, "font_size": 24.0})), 24.0, "chosen since");
+    assert_eq!(size(serde_json::json!({"version": 2, "font_size": 400.0})), theme::FONT_MAX);
+    assert_eq!(size(Value::Null), theme::FONT_DEFAULT);
+  }
 }

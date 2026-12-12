@@ -53,6 +53,7 @@ impl Response {
 pub const METHODS: &[(&str, &str)] = &[
   ("ping", "liveness check"),
   ("info", "version, socket, proxy url, counts"),
+  ("app.raise", "bring the app window forward; false when this server has no window"),
   ("workspace.list", "all workspaces with their panes"),
   ("workspace.new", "{name?, cwd?} create a workspace (with a shell pane unless cmd is given)"),
   ("workspace.select", "{workspace} make it the visible one"),

@@ -237,18 +237,18 @@ pub fn pane(s: &Gui, ui: &Ui, p: &PaneV, focused: bool) -> El {
   let attn = p.attention && !focused;
   let sub: Vec<String> = [p.branch.clone(), Some(model::tilde(&p.cwd)).filter(|c| !c.is_empty())].into_iter().flatten().collect();
   let mut h = head_base(ui, &p.id, &icons::TERMINAL, model::pane_name(p), focused)
-    .child(text(sub.join("  ·  ")).font(mono_font(12.0, 400.0)).color(ui.text3).nowrap().truncate().min_w(0.0).grow(1.0));
+    .child(text(sub.join("  ·  ")).key("sub").font(mono_font(12.0, 400.0)).color(ui.text3).nowrap().truncate().min_w(0.0).grow(1.0));
   for (k, v) in p.status.iter().filter(|(k, _)| *k != "cache") {
-    h = h.child(tag(ui, &v.value, k));
+    h = h.child(tag(ui, &v.value, k).key(format!("tag-{k}")));
   }
   if p.unread > 0 {
-    h = h.child(tag(ui, &format!("{} message{}", p.unread, if p.unread > 1 { "s" } else { "" }), "Unread messages from other agents"));
+    h = h.child(tag(ui, &format!("{} message{}", p.unread, if p.unread > 1 { "s" } else { "" }), "Unread messages from other agents").key("unread"));
   }
   let state = if attn { "Needs you" } else { model::state_text(&p.state) };
   if !state.is_empty() {
-    h = h.child(text(state).font(ui_font(12.0, 400.0)).color(if attn { ui.attn } else { ui.text3 }).nowrap());
+    h = h.child(text(state).key("state").font(ui_font(12.0, 400.0)).color(if attn { ui.attn } else { ui.text3 }).nowrap());
   }
-  h = h.child(pane_actions(ui, &p.id));
+  h = h.child(pane_actions(ui, &p.id).key("actions"));
   let id = p.id.clone();
   let mut c = col()
     .key(format!("pane-{}", p.id))
@@ -262,7 +262,7 @@ pub fn pane(s: &Gui, ui: &Ui, p: &PaneV, focused: bool) -> El {
     .child(h)
     .child(terminal(s, ui, p, focused));
   if attn {
-    c = c.child(el().h(2.0).w_full().fill(ui.attn).absolute(0.0, 0.0));
+    c = c.child(el().key("attn").h(2.0).w_full().fill(ui.attn).absolute(0.0, 0.0));
   }
   c
 }
@@ -340,7 +340,7 @@ fn terminal(s: &Gui, ui: &Ui, p: &PaneV, focused: bool) -> El {
     })
     .child(g.absolute(TERM_PAD_L, TERM_PAD_T));
   if p.state == "exited" {
-    e = e.child(exited_bar(s, ui, p));
+    e = e.child(exited_bar(s, ui, p).key("exited"));
   }
   e
 }

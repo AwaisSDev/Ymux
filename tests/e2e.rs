@@ -334,3 +334,15 @@ fn no_window_runs_the_server_with_the_first_pane() {
   ok(&s, &["send", "p1", "echo no-window-$((6*7))", "--enter"]);
   json_of(&s, &["wait", "p1", "--until", "text", "--pattern", "no-window-42", "--timeout", "10"]);
 }
+
+#[test]
+fn a_server_without_a_window_says_so_when_asked_to_raise_it() {
+  let s = start("raise", &["--no-proxy"]);
+  // A second `ymux` asks the running one to bring its window forward; a headless server has
+  // none, so the caller reports the busy socket instead of quietly doing nothing.
+  let v: Value = serde_json::from_str(&ok(&s, &["rpc", "app.raise", "{}"])).unwrap();
+  assert_eq!(v, json!(false));
+  let (code, _, err) = ymux(&s, &["--no-window"]);
+  assert_ne!(code, 0);
+  assert!(err.contains("already running"), "{err}");
+}

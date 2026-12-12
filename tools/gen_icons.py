@@ -17,7 +17,7 @@ OAI = {"sidebar": "sidebar", "search": "search", "plus": "plus", "terminal": "sv
        "chevron-right": "arrowR", "pencil": "newChat", "cache": "data", "trash": "delete"}
 NAMES = ["sidebar", "search", "plus", "terminal", "bell", "close", "folder", "chevron-right", "cache", "external",
          "columns-2", "rows-2", "maximize-2", "minus", "sun", "moon", "globe", "git-branch", "rotate-cw",
-         "square-terminal", "pencil", "play", "pause", "rotate-ccw", "arrow-right"]
+         "square-terminal", "pencil", "play", "pause", "rotate-ccw", "arrow-right", "chevron-left", "chevron-forward"]
 
 def svg(name):
     o = OAI.get(name)

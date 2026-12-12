@@ -170,25 +170,25 @@ fn workspace(s: &Gui, ui: &Ui, w: &Ws) -> El {
     .child(add);
   head = if current { head.fill(ui.active) } else { head.hover(ui.hover) };
   if attn > 0 {
-    head = head.child(count(ui, attn));
+    head = head.child(count(ui, attn).key("count"));
   }
-  let mut c = col().mb(1.0).child(head);
+  let mut c = col().key(format!("wsc-{}", w.id)).mb(1.0).child(head);
   if open {
     let mut sub = col().pl(22.0);
     for p in &w.panes {
       let focused = current && w.focus.as_deref() == Some(p.id.as_str());
       let st = if p.attention { "Needs you" } else { model::state_text(&p.state) };
       let id = p.id.clone();
-      let mut r = pane_row(ui, &icons::TERMINAL, model::pane_name(p), focused).help(format!("{} · {}", p.id, model::tilde(&p.cwd))).on_press(move |s: &mut Gui| s.focus_pane(&id));
+      let mut r = pane_row(ui, &icons::TERMINAL, model::pane_name(p), focused).key(format!("pr-{}", p.id)).help(format!("{} · {}", p.id, model::tilde(&p.cwd))).on_press(move |s: &mut Gui| s.focus_pane(&id));
       if !st.is_empty() {
-        r = r.child(text(st).font(ui_font(12.0, 400.0)).color(if p.attention { ui.attn } else { ui.text3 }).nowrap());
+        r = r.child(text(st).key("state").font(ui_font(12.0, 400.0)).color(if p.attention { ui.attn } else { ui.text3 }).nowrap());
       }
       sub = sub.child(r);
     }
     for b in &w.browsers {
       let focused = current && w.focus.as_deref() == Some(b.id.as_str());
       let id = b.id.clone();
-      sub = sub.child(pane_row(ui, &icons::GLOBE, model::host_of(&b.url), focused).on_press(move |s: &mut Gui| s.focus_pane(&id)));
+      sub = sub.child(pane_row(ui, &icons::GLOBE, model::host_of(&b.url), focused).key(format!("pr-{}", b.id)).on_press(move |s: &mut Gui| s.focus_pane(&id)));
     }
     c = c.child(sub);
   }

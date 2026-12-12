@@ -40,6 +40,19 @@ fn tui(cli: &Cli, opts: &ymux::server::ServerOptions, argv: Vec<String>) -> anyh
   result.map(|_| 0)
 }
 
+/// Asks a server already on `socket` to bring its window forward. True when one did.
+#[cfg(feature = "gui")]
+fn raise_running(socket: &str) -> bool {
+  let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() else { return false };
+  rt.block_on(async {
+    let ask = async {
+      let mut c = ymux::ipc::Client::connect(socket).await?;
+      c.call("app.raise", serde_json::json!({})).await
+    };
+    matches!(tokio::time::timeout(std::time::Duration::from_secs(2), ask).await, Ok(Ok(v)) if v == serde_json::json!(true))
+  })
+}
+
 fn run(cli: Cli) -> anyhow::Result<i32> {
   let socket_explicit = cli.global.socket.clone();
   match &cli.cmd {
@@ -53,7 +66,15 @@ fn run(cli: Cli) -> anyhow::Result<i32> {
         return Ok(0);
       }
       #[cfg(feature = "gui")]
-      return ymux::gui::run(&opts, cli.first.clone()).map(|_| 0);
+      {
+        // Opened again (a second double-click, the Dock, a shortcut) while the window is open:
+        // bring that window forward instead of failing on the busy socket.
+        if raise_running(&opts.socket) {
+          println!("{}", serde_json::json!({"ymux": "app", "socket": opts.socket, "already_open": true}));
+          return Ok(0);
+        }
+        return ymux::gui::run(&opts, cli.first.clone()).map(|_| 0);
+      }
       // Built without the window: the terminal UI.
       #[cfg(not(feature = "gui"))]
       return tui(&cli, &opts, cli.first.clone());

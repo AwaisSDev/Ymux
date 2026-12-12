@@ -105,24 +105,34 @@ pub fn shortcut(ev: &KeyEvent, mac: bool, has_selection: bool) -> Option<Shortcu
   }
 }
 
-/// Points of precise (trackpad) Ctrl + wheel delta per font step.
-pub const FONT_WHEEL_STEP: f32 = 40.0;
+/// Points of precise (trackpad) Ctrl + wheel delta per font step. A touchpad pinch arrives as
+/// Ctrl + wheel on Windows, in big precise deltas; this much travel keeps one pinch from
+/// slamming the text to its largest size.
+pub const FONT_WHEEL_STEP: f32 = 120.0;
+/// Seconds between two font steps from the wheel, however fast it turns.
+pub const FONT_WHEEL_GAP: f64 = 0.12;
 
-/// Font steps for one Ctrl + wheel event (up is bigger, as the web UI's
-/// `deltaY < 0`): a notched wheel steps once per event; precise deltas
-/// gather in `acc` and step once per [`FONT_WHEEL_STEP`] points.
-pub fn font_wheel_steps(acc: &mut f32, dy: f32, precise: bool) -> i32 {
-  if !precise {
+/// Font steps for one Ctrl + wheel event (up is bigger, as the web UI's `deltaY < 0`): at most
+/// one a turn. A notched wheel steps once per notch; precise deltas gather in `acc` and step once
+/// per [`FONT_WHEEL_STEP`] points. `since` is the time since the last step: a step within
+/// [`FONT_WHEEL_GAP`] of it is dropped.
+pub fn font_wheel_steps(acc: &mut f32, dy: f32, precise: bool, since: f64) -> i32 {
+  let step = if !precise {
     *acc = 0.0;
-    return if dy > 0.0 { 1 } else if dy < 0.0 { -1 } else { 0 };
-  }
-  if *acc != 0.0 && acc.signum() != dy.signum() {
-    *acc = 0.0;
-  }
-  *acc += dy;
-  let n = (*acc / FONT_WHEEL_STEP).trunc();
-  *acc -= n * FONT_WHEEL_STEP;
-  n as i32
+    if dy > 0.0 { 1 } else if dy < 0.0 { -1 } else { 0 }
+  } else {
+    if *acc != 0.0 && acc.signum() != dy.signum() {
+      *acc = 0.0;
+    }
+    *acc += dy;
+    let n = (*acc / FONT_WHEEL_STEP).trunc().clamp(-1.0, 1.0);
+    if n != 0.0 {
+      // What's left of a fast gesture doesn't carry over into another step.
+      *acc = 0.0;
+    }
+    n as i32
+  };
+  if step != 0 && since < FONT_WHEEL_GAP { 0 } else { step }
 }
 
 fn ct_mods(m: Mods, mac: bool) -> KeyModifiers {
@@ -279,13 +289,23 @@ mod tests {
   #[test]
   fn ctrl_wheel_steps_the_font() {
     let mut acc = 0.0;
-    assert_eq!(font_wheel_steps(&mut acc, 120.0, false), 1);
-    assert_eq!(font_wheel_steps(&mut acc, -3.0, false), -1);
+    let idle = 10.0;
+    assert_eq!(font_wheel_steps(&mut acc, 120.0, false, idle), 1);
+    assert_eq!(font_wheel_steps(&mut acc, -3.0, false, idle), -1);
     // A trackpad gathers points before stepping, and a turn starts over.
-    assert_eq!(font_wheel_steps(&mut acc, 25.0, true), 0);
-    assert_eq!(font_wheel_steps(&mut acc, 25.0, true), 1);
-    assert_eq!(font_wheel_steps(&mut acc, -30.0, true), 0);
-    assert_eq!(font_wheel_steps(&mut acc, -90.0, true), -3);
+    assert_eq!(font_wheel_steps(&mut acc, 60.0, true, idle), 0);
+    assert_eq!(font_wheel_steps(&mut acc, 60.0, true, idle), 1);
+    assert_eq!(font_wheel_steps(&mut acc, -30.0, true, idle), 0);
+    // One big pinch is one step, not five.
+    assert_eq!(font_wheel_steps(&mut acc, -600.0, true, idle), -1);
+    assert_eq!(acc, 0.0);
+  }
+
+  #[test]
+  fn fast_wheels_step_at_most_every_gap() {
+    let mut acc = 0.0;
+    assert_eq!(font_wheel_steps(&mut acc, 1.0, false, 0.01), 0, "too soon after the last step");
+    assert_eq!(font_wheel_steps(&mut acc, 1.0, false, FONT_WHEEL_GAP), 1);
   }
 
   #[test]

@@ -54,7 +54,8 @@ ymux setup                # optional: hooks in ~/.claude/settings.json + the ymu
 
 `ymux --no-window` starts without the window: it runs the server and the first pane headless, as `ymux server` does. A build without the `gui` feature opens the terminal UI instead.
 
-- **Onboarding:** the first time the window opens it asks what to call you (it stays in `window.json` in the data dir, never uploaded), then plays a 30-second walkthrough you can pause, replay or skip. `Ctrl+K` → "Watch the walkthrough" plays it again. On Linux the video opens in your system player.
+- **Onboarding:** the first time the window opens it asks what to call you (it stays in `window.json` in the data dir, never uploaded), then plays a short walkthrough, one captioned step at a time, that you can pause, step through with the arrow keys, replay or skip. "Watch as video" opens the same walkthrough as a 30-second video in your system's player. `Ctrl+K` → "Watch the walkthrough" plays it again.
+- **Window:** it opens centred and never bigger than the screen (on a laptop with display scaling it fits itself to the screen), then reopens where you left it: size, position and maximized. Text size is `Ctrl+=` / `Ctrl+-` / `Ctrl+0`, or `Ctrl` + wheel; a touchpad pinch steps it slowly instead of jumping to the largest size.
 - **Sidebar:** one card per workspace, showing its latest notification, branch and folder, a chip per pane with a state dot, and a blue badge for panes that want you.
 - **Panes:** each has a header with the agent icon, title, branch and folder, status pills, cache hit rate and cost, unread messages, a state chip (Working / Done / Needs you), and split and close buttons. A pane that wants you gets a pulsing blue ring.
 - **Browser panes** (`Ctrl+Shift+B`, or `ymux rpc browser.open '{"url":"localhost:3000"}'`): the page opens in your browser, and the pane keeps an "Open again" button.

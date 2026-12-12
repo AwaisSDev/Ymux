@@ -1,17 +1,17 @@
-//! The onboarding screens (src/gui/onboard.rs): your name, then the walkthrough video. They
-//! cover the whole window, in the app's own theme.
+//! The onboarding screens (src/gui/onboard.rs): your name, then the walkthrough. They cover the
+//! whole window, in the app's own theme.
 
 use rune::{Color, Cursor, Cx, El, Icon, SurfaceFit, col, el, icon, row, text, text_input};
 
 use crate::gui::Gui;
 use crate::gui::icons;
-use crate::gui::onboard::{self, Onboard, PLAYS_VIDEO, Step};
+use crate::gui::onboard::{Onboard, SLIDES, Step};
 use crate::gui::theme::{Ui, ui_font};
 use crate::gui::view::ib;
 use crate::gui::view::sidebar::logo;
 
 const HEAD_H: f32 = 56.0;
-/// The video's shape (1440 × 900).
+/// The slides' shape (1440 × 900).
 const ASPECT: f32 = 1.6;
 
 fn title_font(size: f32) -> rune::TextStyle {
@@ -39,11 +39,11 @@ fn head(ui: &Ui, o: &Onboard) -> El {
   let mut right = row().gap(6.0).items_center();
   if !o.again {
     let n = if o.step == Step::Name { 1 } else { 2 };
-    right = right.child(text(format!("Step {n} of 2")).font(ui_font(13.0, 400.0)).color(ui.text3).nowrap().mr(6.0));
+    right = right.child(text(format!("Step {n} of 2")).key("step-count").font(ui_font(13.0, 400.0)).color(ui.text3).nowrap().mr(6.0));
   }
   right = match o.step {
     Step::Name => right,
-    Step::Video => right.child(quiet(ui, if o.again { "Close" } else { "Skip" }).help("Esc").on_press(|s: &mut Gui| s.onboard_done())),
+    Step::Tour => right.child(quiet(ui, if o.again { "Close" } else { "Skip" }).key("onboard-skip").help("Esc").on_press(|s: &mut Gui| s.onboard_done())),
   };
   row()
     .h(HEAD_H)
@@ -63,12 +63,17 @@ fn head(ui: &Ui, o: &Onboard) -> El {
 fn name_step(ui: &Ui, o: &Onboard, ww: f32) -> El {
   let field = text_input(&o.name, ui_font(15.0, 400.0))
     .key("onboard-name")
+    .label("Your name")
     .single_line()
     .autofocus()
     .grow(1.0)
     .color(ui.text)
     .placeholder("Your name", ui.text3)
-    .on_edit(|s: &mut Gui| &mut s.onboard.as_mut().expect("onboarding open").name);
+    .on_edit(|s: &mut Gui| match s.onboard.as_mut() {
+      Some(o) => &mut o.name,
+      // An edit that lands after onboarding closed goes nowhere.
+      None => &mut s.spare_edit,
+    });
   let field = row().h(46.0).px(14.0).items_center().radius(10.0).continuous_corners().fill(ui.field).border(1.0, ui.line).child(field);
   col().grow(1.0).items_center().justify_center().pb(HEAD_H).child(
     col()
@@ -82,20 +87,36 @@ fn name_step(ui: &Ui, o: &Onboard, ww: f32) -> El {
         row()
           .gap(8.0)
           .mt(16.0)
-          .child(button(ui, "Continue", Some(&icons::ARROW_RIGHT), true).help("Enter").on_press(|s: &mut Gui| s.onboard_next()))
-          .child(button(ui, "Skip", None, false).help("Esc").on_press(|s: &mut Gui| s.onboard_skip_name())),
+          .child(button(ui, "Continue", Some(&icons::ARROW_RIGHT), true).key("onboard-continue").help("Enter").on_press(|s: &mut Gui| s.onboard_next()))
+          .child(button(ui, "Skip", None, false).key("onboard-skip-name").help("Esc").on_press(|s: &mut Gui| s.onboard_skip_name())),
       ),
   )
 }
 
-/// The thin bar under the video, filled to the time played.
-fn bar(ui: &Ui, frac: f32, width: f32) -> El {
-  let fill = (width * frac.clamp(0.0, 1.0)).max(0.0);
-  el().key("onboard-bar").grow(1.0).min_w(40.0).h(4.0).radius(2.0).fill(ui.line2).child(el().w(fill).h(4.0).radius(2.0).fill(ui.text))
+/// The steps under the slide: one segment each, filled up to the slide showing. A press on a
+/// segment shows that slide.
+fn steps(ui: &Ui, o: &Onboard) -> El {
+  let mut r = row().key("onboard-steps").grow(1.0).min_w(40.0).h(20.0).gap(3.0).items_center();
+  for (i, slide) in SLIDES.iter().enumerate() {
+    let fill = if i <= o.slide { ui.text } else { ui.line2 };
+    r = r.child(
+      row()
+        .key(format!("onboard-step-{i}"))
+        .grow(1.0)
+        .min_w(2.0)
+        .h(20.0)
+        .items_center()
+        .cursor(Cursor::Pointer)
+        .help(slide.caption)
+        .on_press(move |s: &mut Gui| s.onboard_go(i))
+        .child(el().w_full().h(4.0).radius(2.0).fill(fill)),
+    );
+  }
+  r
 }
 
-fn video_step(s: &Gui, ui: &Ui, o: &Onboard, ww: f32, wh: f32, cx: &mut Cx<Gui>) -> El {
-  // The video as large as fits under the title and above the controls.
+fn tour_step(s: &Gui, ui: &Ui, o: &Onboard, ww: f32, wh: f32) -> El {
+  // The slide as large as fits under the title and above the controls.
   let vw = (ww - 64.0).min((wh - HEAD_H - 64.0 - 76.0 - 24.0) * ASPECT).max(240.0);
   let vh = vw / ASPECT;
   let title = if o.again {
@@ -105,7 +126,6 @@ fn video_step(s: &Gui, ui: &Ui, o: &Onboard, ww: f32, wh: f32, cx: &mut Cx<Gui>)
   } else {
     format!("Here's how it works, {}.", s.name)
   };
-  let note = if PLAYS_VIDEO { "Thirty seconds in the real window. Space pauses." } else { "Thirty seconds in the real window." };
   let top = row()
     .w(vw)
     .h(64.0)
@@ -113,39 +133,36 @@ fn video_step(s: &Gui, ui: &Ui, o: &Onboard, ww: f32, wh: f32, cx: &mut Cx<Gui>)
     .justify_between()
     .gap(16.0)
     .child(text(title).font(title_font(24.0)).color(ui.text).nowrap().truncate().shrink())
-    .child(text(note).font(ui_font(13.5, 400.0)).color(ui.text3).nowrap());
-  let mut frame = col().key("onboard-video").w(vw).h(vh).radius(12.0).continuous_corners().clip_rounded(12.0).fill(rune::Color::BLACK).border(1.0, ui.line).items_center().justify_center();
-  let failed = o.failed();
-  frame = match (&o.player, &o.still, &o.error) {
-    (_, _, Some(e)) => frame.child(text(e.clone()).font(ui_font(14.0, 400.0)).color(Color::WHITE).wrap().max_w(vw * 0.7)),
-    (Some(p), _, _) if failed.is_none() => frame.video(p, SurfaceFit::Fit),
-    (_, Some(img), _) => frame.pixels_fit(img.pixels(), SurfaceFit::Fit),
-    _ => frame,
-  };
-  let mut controls = row().w(vw).h(76.0).gap(8.0).items_center();
-  if let Some(why) = &failed {
-    controls = controls.child(text(format!("The video could not play here ({why}).")).font(ui_font(12.5, 400.0)).color(ui.text3).nowrap().truncate().grow(1.0).min_w(0.0));
-  } else if o.player.is_some() {
-    let (ic, help) = if o.playing() { (&icons::PAUSE, "Pause  Space") } else { (&icons::PLAY, "Play  Space") };
-    let width = cx.layout_size("onboard-bar").map(|[w, _]| w).unwrap_or(vw * 0.5);
-    let (frac, time) = match o.progress() {
-      Some((t, d)) => ((t / d) as f32, format!("{} / {}", onboard::clock(t), onboard::clock(d))),
-      None => (0.0, String::new()),
-    };
-    controls = controls
-      .child(ib(ui, ic, 32.0).help(help).on_press(|s: &mut Gui| s.onboard_toggle()))
-      .child(ib(ui, &icons::ROTATE_CCW, 32.0).help("Watch again").on_press(|s: &mut Gui| s.onboard_restart()))
-      .child(bar(ui, frac, width).mx(8.0))
-      .child(text(time).font(ui_font(12.5, 400.0)).color(ui.text3).nowrap().min_w(76.0));
-  } else if o.still.is_some() {
-    controls = controls
-      .child(button(ui, "Play video", Some(&icons::PLAY), false).help("Opens in your video player").on_press(|s: &mut Gui| s.open_video_elsewhere()))
-      .child(text("The window can't play video on Linux yet.").font(ui_font(12.5, 400.0)).color(ui.text3).nowrap().truncate().grow(1.0).min_w(0.0).ml(6.0));
+    .child(text("Space pauses. Arrow keys step.").font(ui_font(13.5, 400.0)).color(ui.text3).nowrap());
+  let slide = &SLIDES[o.slide];
+  let mut frame = col()
+    .key("onboard-slide")
+    .w(vw)
+    .h(vh)
+    .radius(12.0)
+    .continuous_corners()
+    .clip_rounded(12.0)
+    .fill(Color::BLACK)
+    .border(1.0, ui.line)
+    .cursor(Cursor::Pointer)
+    .label(slide.caption)
+    .on_press(|s: &mut Gui| s.onboard_step(true));
+  if let Some(img) = o.images.get(o.slide).and_then(Option::as_ref) {
+    frame = frame.pixels_fit(img.pixels(), SurfaceFit::Fit);
   }
-  if o.player.is_none() && o.still.is_none() {
-    controls = controls.child(el().grow(1.0));
-  }
-  controls = controls.child(button(ui, if o.again { "Done" } else { "Continue" }, Some(&icons::ARROW_RIGHT), true).ml(8.0).help("Enter").on_press(|s: &mut Gui| s.onboard_done()));
+  let (ic, help) = if o.playing { (&icons::PAUSE, "Pause  Space") } else { (&icons::PLAY, "Play  Space") };
+  let controls = row()
+    .w(vw)
+    .h(76.0)
+    .gap(6.0)
+    .items_center()
+    .child(ib(ui, &icons::CHEVRON_LEFT, 32.0).key("onboard-back").help("Back  ←").on_press(|s: &mut Gui| s.onboard_step(false)))
+    .child(ib(ui, ic, 32.0).key("onboard-play").help(help).on_press(|s: &mut Gui| s.onboard_toggle()))
+    .child(ib(ui, &icons::CHEVRON_FORWARD, 32.0).key("onboard-forward").help("Next  →").on_press(|s: &mut Gui| s.onboard_step(true)))
+    .child(steps(ui, o).mx(8.0))
+    .child(text(format!("{} / {}", o.slide + 1, SLIDES.len())).font(ui_font(12.5, 400.0)).color(ui.text3).nowrap().min_w(44.0))
+    .child(quiet(ui, "Watch as video").key("onboard-video").help("Opens in your video player").on_press_tx(|s: &mut Gui, tx| s.open_video_elsewhere(tx)))
+    .child(button(ui, if o.again { "Done" } else { "Continue" }, Some(&icons::ARROW_RIGHT), true).key("onboard-done").ml(4.0).help("Enter").on_press(|s: &mut Gui| s.onboard_done()));
   col().grow(1.0).items_center().child(top).child(frame).child(controls)
 }
 
@@ -154,7 +171,7 @@ pub fn view(s: &Gui, ui: &Ui, cx: &mut Cx<Gui>) -> El {
   let (ww, wh) = cx.window_size();
   let body = match o.step {
     Step::Name => name_step(ui, o, ww),
-    Step::Video => video_step(s, ui, o, ww, wh, cx),
+    Step::Tour => tour_step(s, ui, o, ww, wh),
   };
   col()
     .key("onboard")
