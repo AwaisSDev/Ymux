@@ -147,7 +147,9 @@ fn tour_step(s: &Gui, ui: &Ui, o: &Onboard, ww: f32, wh: f32) -> El {
     .cursor(Cursor::Pointer)
     .label(slide.caption)
     .on_press(|s: &mut Gui| s.onboard_step(true));
-  if let Some(img) = o.images.get(o.slide).and_then(Option::as_ref) {
+  // The slide showing once it has decoded; until then the one before it stays up.
+  let ready = |i: usize| o.images.get(i).and_then(Option::as_ref).filter(|img| img.is_ready());
+  if let Some(img) = ready(o.slide).or_else(|| ready(o.drawn)).or_else(|| o.images.get(o.slide).and_then(Option::as_ref)) {
     frame = frame.pixels_fit(img.pixels(), SurfaceFit::Fit);
   }
   let (ic, help) = if o.playing { (&icons::PAUSE, "Pause  Space") } else { (&icons::PLAY, "Play  Space") };

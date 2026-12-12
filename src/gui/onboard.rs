@@ -66,6 +66,9 @@ pub struct Onboard {
   pub again: bool,
   /// The slide showing.
   pub slide: usize,
+  /// The slide whose picture is on screen: the one before, until the slide showing has decoded,
+  /// so a jump never flashes an empty frame.
+  pub drawn: usize,
   /// Moving on by itself. It stops at the last slide.
   pub playing: bool,
   /// When the slide showing came up (or play resumed), on the window's clock.
@@ -76,7 +79,7 @@ pub struct Onboard {
 
 impl Onboard {
   pub fn new(step: Step, name: &str, again: bool) -> Onboard {
-    Onboard { step, name: TextEdit::new(name), again, slide: 0, playing: false, since: 0.0, images: (0..SLIDES.len()).map(|_| None).collect() }
+    Onboard { step, name: TextEdit::new(name), again, slide: 0, drawn: 0, playing: false, since: 0.0, images: (0..SLIDES.len()).map(|_| None).collect() }
   }
 
   pub fn last(&self) -> bool {
@@ -114,12 +117,13 @@ impl Onboard {
     true
   }
 
-  /// Keeps the slide showing and its neighbours decoded, and lets the others go.
+  /// Keeps the slide showing, its neighbours and the picture on screen decoded, and lets the
+  /// others go.
   pub fn load(&mut self, cache: Option<&rune::ImageCache>) {
     let Some(cache) = cache else { return };
     let keep = self.slide.saturating_sub(1)..=(self.slide + 1).min(SLIDES.len() - 1);
     for (i, img) in self.images.iter_mut().enumerate() {
-      if !keep.contains(&i) {
+      if !keep.contains(&i) && i != self.drawn {
         *img = None;
       } else if img.is_none() {
         *img = Some(cache.load(SLIDES[i].image));
@@ -208,15 +212,20 @@ impl Gui {
     o.load(self.images.as_ref());
   }
 
-  /// Moves the walkthrough on with the clock. True when it changed.
+  /// Moves the walkthrough on with the clock, and puts a slide's picture up once it has decoded.
+  /// True when it changed.
   pub fn onboard_tick(&mut self) -> bool {
     let now = self.now;
     let Some(o) = self.onboard.as_mut().filter(|o| o.step == Step::Tour) else { return false };
-    if !o.tick(now) {
-      return false;
+    let mut changed = o.tick(now);
+    if o.drawn != o.slide && o.images.get(o.slide).and_then(Option::as_ref).is_some_and(rune::Image::is_ready) {
+      o.drawn = o.slide;
+      changed = true;
     }
-    o.load(self.images.as_ref());
-    true
+    if changed {
+      o.load(self.images.as_ref());
+    }
+    changed
   }
 
   /// The video in the system's own player.
