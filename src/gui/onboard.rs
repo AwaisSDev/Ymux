@@ -243,7 +243,10 @@ impl Gui {
   /// the window says hello.
   pub fn onboard_done(&mut self) {
     let Some(o) = self.onboard.take() else { return };
-    if !o.again {
+    if o.again {
+      // Shown again from the sidebar or palette: keep a changed name.
+      self.save_prefs();
+    } else {
       self.onboarded = true;
       self.save_prefs();
       let hello = if self.name.is_empty() { "Welcome to YMUX".to_string() } else { format!("Welcome, {}", self.name) };
@@ -251,6 +254,13 @@ impl Gui {
       self.toast(hello, format!("{k} ⇧ A starts an agent. {k} K opens the palette, where the walkthrough is too."), None, false);
     }
     self.refocus();
+  }
+
+  /// The whole welcome again (your name, then the walkthrough), from the sidebar's button or
+  /// the palette: for after it was skipped.
+  pub fn open_welcome(&mut self) {
+    self.close_overlays();
+    self.onboard = Some(Onboard::new(Step::Name, &self.name, true));
   }
 
   /// The palette's "Watch the walkthrough".

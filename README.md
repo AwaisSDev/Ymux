@@ -26,6 +26,8 @@ Run Claude Code, Codex, Gemini, the Codeply harness or any CLI in split panes. Y
 curl -fsSL https://ymux.site/install.sh | sh
 ```
 
+On Linux (x86_64) YMUX runs on any distribution with glibc 2.31 or newer: Ubuntu 20.04, Debian 11, Fedora 32 and later.
+
 **Homebrew** (macOS, and Linux on x86_64):
 
 ```bash
@@ -54,7 +56,7 @@ ymux setup                # optional: hooks in ~/.claude/settings.json + the ymu
 
 `ymux --no-window` starts without the window: it runs the server and the first pane headless, as `ymux server` does. A build without the `gui` feature opens the terminal UI instead.
 
-- **Onboarding:** the first time the window opens it asks what to call you (it stays in `window.json` in the data dir, never uploaded), then plays a short walkthrough, one captioned step at a time, that you can pause, step through with the arrow keys, replay or skip. "Watch as video" opens the same walkthrough as a 30-second video in your system's player. `Ctrl+K` → "Watch the walkthrough" plays it again.
+- **Onboarding:** the first time the window opens it asks what to call you (it stays in `window.json` in the data dir, never uploaded), then plays a short walkthrough, one captioned step at a time, that you can pause, step through with the arrow keys, replay or skip. "Watch as video" opens the same walkthrough as a 30-second video in your system's player. The ▶ button at the bottom of the sidebar (or `Ctrl+K` → "Show the welcome again" / "Watch the walkthrough") shows it again.
 - **Window:** it opens centred and never bigger than the screen (on a laptop with display scaling it fits itself to the screen), then reopens where you left it: size, position and maximized. Text size is `Ctrl+=` / `Ctrl+-` / `Ctrl+0`, or `Ctrl` + wheel; a touchpad pinch steps it slowly instead of jumping to the largest size.
 - **Sidebar:** one card per workspace, showing its latest notification, branch and folder, a chip per pane with a state dot, and a blue badge for panes that want you.
 - **Panes:** each has a header with the agent icon, title, branch and folder, status pills, cache hit rate and cost, unread messages, a state chip (Working / Done / Needs you), and split and close buttons. A pane that wants you gets a pulsing blue ring.

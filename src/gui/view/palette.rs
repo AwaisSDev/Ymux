@@ -38,6 +38,7 @@ pub enum Action {
   Jump,
   Usage,
   Walkthrough,
+  Welcome,
   Zoom,
   ClosePane,
   ToggleSidebar,
@@ -129,6 +130,7 @@ fn commands(c: &Ctx) -> Vec<Item> {
     item("Cache", &icons::CACHE, "Keep idle panes' cache warm", None, Action::Cache(json!({"keepalive": true}), "Keep-alive on")),
     item("Cache", &icons::CACHE, "Stop keep-alive", None, Action::Cache(json!({"keepalive": false}), "Keep-alive off")),
     item("YMUX", &icons::PLAY, "Watch the walkthrough", None, Action::Walkthrough),
+    item("YMUX", &icons::PLAY, "Show the welcome again", None, Action::Welcome),
     item("YMUX", &icons::CLOSE, "Quit YMUX", None, Action::Ask(Ask::Quit)),
   ]);
   v

@@ -92,7 +92,9 @@ pub type UsageSink = Arc<dyn Fn(&str, &str, &Usage, bool) + Send + Sync>;
 pub struct CacheBook {
   cfg: Mutex<ProxyConfig>,
   panes: Mutex<HashMap<String, PaneCache>>,
-  client: reqwest::Client,
+  /// The client for upstream requests. Building it fails on a system with no CA certificates;
+  /// YMUX still runs then, and proxied requests answer with why.
+  client: Result<reqwest::Client, String>,
   on_warning: Mutex<Option<WarningSink>>,
   on_usage: Mutex<Option<UsageSink>>,
 }
@@ -112,7 +114,11 @@ impl CacheBook {
       .connect_timeout(Duration::from_secs(30))
       .pool_idle_timeout(Duration::from_secs(90))
       .build()
-      .expect("http client");
+      .map_err(|e| {
+        let why = format!("no HTTPS client ({e}); install your system's CA certificates (ca-certificates)");
+        eprintln!("ymux: the cache proxy can't forward requests: {why}");
+        why
+      });
     Arc::new(CacheBook { cfg: Mutex::new(cfg), panes: Mutex::new(HashMap::new()), client, on_warning: Mutex::new(None), on_usage: Mutex::new(None) })
   }
 
@@ -287,7 +293,11 @@ pub async fn handle(book: Arc<CacheBook>, req: Request<Incoming>) -> Result<Resp
   }
   let headers = forward_headers(&parts.headers);
   let method = reqwest::Method::from_bytes(parts.method.as_str().as_bytes()).unwrap_or(reqwest::Method::GET);
-  let mut rb = book.client.request(method, &url).body(out_bytes);
+  let client = match &book.client {
+    Ok(c) => c,
+    Err(why) => return Ok(error_response(StatusCode::BAD_GATEWAY, &format!("upstream {url}: {why}"))),
+  };
+  let mut rb = client.request(method, &url).body(out_bytes);
   for (k, v) in &headers {
     rb = rb.header(k.as_str(), v.as_bytes());
   }
@@ -385,7 +395,8 @@ async fn keepalive_loop(book: Arc<CacheBook>, pane: String, generation: u64) {
     });
     let Some((url, headers, body, lineage, model, ttl)) = job else { return };
     let started = Instant::now();
-    let mut rb = book.client.post(&url).body(serde_json::to_vec(&body).unwrap_or_default());
+    let Ok(client) = &book.client else { return };
+    let mut rb = client.post(&url).body(serde_json::to_vec(&body).unwrap_or_default());
     for (k, v) in &headers {
       if k.as_str() != "accept" {
         rb = rb.header(k.as_str(), v.as_bytes());

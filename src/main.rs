@@ -65,6 +65,17 @@ fn run(cli: Cli) -> anyhow::Result<i32> {
         ymux::server::run_headless(&opts, Some(cli.first.clone()))?;
         return Ok(0);
       }
+      // No graphical session (SSH, a console, a server): the window can't open there.
+      #[cfg(all(feature = "gui", any(target_os = "linux", target_os = "freebsd")))]
+      // (Rune's headless tooling, YMUX_RUNE_ARGS, needs no display.)
+      if std::env::var_os("DISPLAY").is_none_or(|v| v.is_empty()) && std::env::var_os("WAYLAND_DISPLAY").is_none_or(|v| v.is_empty()) && std::env::var_os("YMUX_RUNE_ARGS").is_none() {
+        use std::io::IsTerminal;
+        if std::io::stdin().is_terminal() && std::io::stdout().is_terminal() {
+          eprintln!("ymux: no graphical display here (DISPLAY and WAYLAND_DISPLAY are unset), so this is the terminal UI. `ymux server` runs headless.");
+          return tui(&cli, &opts, cli.first.clone());
+        }
+        anyhow::bail!("no graphical display here (DISPLAY and WAYLAND_DISPLAY are unset). Run `ymux tui` in a terminal, or `ymux server` to run headless.");
+      }
       #[cfg(feature = "gui")]
       {
         // Opened again (a second double-click, the Dock, a shortcut) while the window is open:

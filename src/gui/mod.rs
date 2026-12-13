@@ -39,6 +39,9 @@ use crate::server::ServerOptions;
 
 pub const MAC: bool = cfg!(target_os = "macos");
 
+/// The app's icon, as ymux.site has it.
+static APP_ICON: &[u8] = include_bytes!("../../assets/icons/ymux-512.png");
+
 /// Seconds between two reads of the hub's snapshot while it keeps changing.
 const UI_MIN_GAP: f64 = 0.06;
 /// Seconds between two redraws of terminals that only stream output (about 30 a second): an
@@ -172,6 +175,8 @@ impl Gui {
     let name = onboard::clean_name(prefs["name"].as_str().unwrap_or(""));
     let onboarded = prefs["onboarded"].as_bool().unwrap_or(false);
     let first_run = (!onboarded).then(|| onboard::Onboard::new(onboard::Step::Name, &name, false));
+    let pal = theme::term(dark);
+    crate::pane::set_reported_colors(pal.fg, pal.bg);
     Gui {
       hub,
       rt,
@@ -183,7 +188,7 @@ impl Gui {
       ui_at: -1.0,
       terms: HashMap::new(),
       dark,
-      pal: theme::term(dark),
+      pal,
       font_size,
       metrics: Metrics::new(font_size, 1.0, font_size * term_view::ADVANCE_EM),
       scale: 0.0,
@@ -512,6 +517,15 @@ impl Gui {
     } else if hub_dirty {
       tx.wake_after(Duration::from_secs_f64((UI_MIN_GAP - since).max(0.005)));
     }
+    // The pane the person is looking at has been seen: an agent that finishes (or pings) while
+    // it is in front of them doesn't stay marked "Needs you", as the terminal UI does it.
+    if self.window_focused && self.onboard.is_none() {
+      if let Some(id) = self.active_focus().filter(|id| self.ui.pane(id).is_some_and(|p| p.attention)) {
+        self.hub.mark_seen(&id);
+        self.ui_at = now;
+        changed |= self.refresh_ui();
+      }
+    }
     // Headless runs and windows that never lay out still get a first pane.
     if self.first.is_some() && now > 3.0 {
       self.start_first();
@@ -593,6 +607,8 @@ impl Gui {
   pub fn set_dark(&mut self, dark: bool) {
     self.dark = dark;
     self.pal = theme::term(dark);
+    // Programs started from now on (and any that ask again) pick colours for this theme.
+    crate::pane::set_reported_colors(self.pal.fg, self.pal.bg);
     self.mark_all_dirty();
     self.save_prefs();
   }
@@ -892,6 +908,7 @@ impl Gui {
       Action::Jump => self.jump_to_attention(),
       Action::Usage => self.open_usage(),
       Action::Walkthrough => self.open_walkthrough(),
+      Action::Welcome => self.open_welcome(),
       Action::Zoom => self.zoomed = !self.zoomed,
       Action::ClosePane => {
         if let Some(f) = self.active_focus() {
@@ -1072,6 +1089,11 @@ pub fn run(server: &ServerOptions, first: Vec<String>) -> Result<()> {
   hide_own_console();
   notify::register(&hub.cfg.data_dir);
   rune::text::add_font(theme::GEIST_MONO.to_vec());
+  // The window's icon: title bar, taskbar and Alt+Tab on Windows, the Dock on macOS, the window
+  // switcher on Linux. Without it Windows shows a blank one.
+  if let Err(e) = rune::set_app_icon(APP_ICON.to_vec()) {
+    eprintln!("ymux: no window icon: {e}");
+  }
   let saved = window::placement_from(&load_prefs()["window"]);
   let mut spec = AppSpec::new("YMUX", window::DEFAULT_SIZE, || unreachable!(), view::root);
   spec.min_size = Some(window::MIN_SIZE);

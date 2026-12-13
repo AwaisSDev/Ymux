@@ -1,6 +1,6 @@
 [package]
 name = "ymux"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 rust-version = "1.99"
 description = "A terminal multiplexer for AI coding agents: Windows-first, cache-aware, with agent-to-agent messaging"
@@ -64,3 +64,6 @@ accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "cd14bcba
 accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "cd14bcba7d5c1778177d0c47c832605f2da0db1e" }
 accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "cd14bcba7d5c1778177d0c47c832605f2da0db1e" }
 accesskit_unix = { git = "https://github.com/anomalyco/rune", rev = "cd14bcba7d5c1778177d0c47c832605f2da0db1e" }
+
+[build-dependencies]
+winresource = "0.1.34"

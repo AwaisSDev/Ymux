@@ -62,6 +62,12 @@ WebSocket, no browser. It replaced the browser UI (Edge/Chrome in app mode), whi
    scroll or click), and the hub's snapshot is read at most every 60 ms, which cut the window's CPU
    time with one streaming pane by about three quarters; a second `ymux` brings the open window
    forward; a panic in the window's code shows a Reload screen instead of ending every pane (done).
+6. 1.0.1: the Linux binary is linked against glibc 2.31 (cargo-zigbuild), so it runs on Ubuntu
+   20.04 / Debian 11 and newer; the window has the YMUX icon (`rune::set_app_icon`, and an icon
+   resource in ymux.exe); the pane in front of you is never left marked "Needs you"; panes answer
+   colour queries with the theme showing, and the light theme was redone; the welcome can be
+   shown again from the sidebar; usage reaches the site within minutes; without a display, Linux
+   falls back to the terminal UI (done).
 
    Rune's newer `dev` (3b47d28) was tried and left out: it builds with one rename
    (`on_press_tx` → `on_press`), but a streaming terminal cost about four times as long per frame

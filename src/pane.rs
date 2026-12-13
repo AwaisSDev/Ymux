@@ -234,6 +234,28 @@ impl vt100::Callbacks for Recorder {
 }
 
 /// Interprets the OSC sequences an agent multiplexer cares about.
+/// The foreground and background panes report when a program asks (OSC 10 / 11), packed as
+/// 0xRRGGBB each. Dark until a window says otherwise (the terminal UI is dark).
+static REPORTED_FG: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0xd0d0d0);
+static REPORTED_BG: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x141414);
+
+/// The window's theme changed: programs that ask from now on hear these colours.
+pub fn set_reported_colors(fg: [u8; 3], bg: [u8; 3]) {
+  let pack = |c: [u8; 3]| (c[0] as u32) << 16 | (c[1] as u32) << 8 | c[2] as u32;
+  REPORTED_FG.store(pack(fg), std::sync::atomic::Ordering::Relaxed);
+  REPORTED_BG.store(pack(bg), std::sync::atomic::Ordering::Relaxed);
+}
+
+fn reported_colors() -> ([u8; 3], [u8; 3]) {
+  let unpack = |v: u32| [(v >> 16) as u8, (v >> 8) as u8, v as u8];
+  (unpack(REPORTED_FG.load(std::sync::atomic::Ordering::Relaxed)), unpack(REPORTED_BG.load(std::sync::atomic::Ordering::Relaxed)))
+}
+
+/// `ESC ] code ; rgb:RRRR/GGGG/BBBB ST`, as xterm answers.
+fn color_reply(code: &str, c: [u8; 3]) -> Vec<u8> {
+  format!("\x1b]{code};rgb:{0:02x}{0:02x}/{1:02x}{1:02x}/{2:02x}{2:02x}\x1b\\", c[0], c[1], c[2]).into_bytes()
+}
+
 pub fn parse_osc(params: &[&[u8]]) -> Option<TermEvent> {
   let s = |i: usize| params.get(i).map(|p| String::from_utf8_lossy(p).into_owned()).unwrap_or_default();
   let rest = |i: usize| params.get(i..).map(|ps| ps.iter().map(|p| String::from_utf8_lossy(p).into_owned()).collect::<Vec<_>>().join(";")).unwrap_or_default();
@@ -270,8 +292,10 @@ pub fn parse_osc(params: &[&[u8]]) -> Option<TermEvent> {
       Some(TermEvent::Cwd(PathBuf::from(decoded)))
     }
     // Foreground / background colour queries.
-    "10" if s(1) == "?" => Some(TermEvent::Reply(b"\x1b]10;rgb:d0d0/d0d0/d0d0\x1b\\".to_vec())),
-    "11" if s(1) == "?" => Some(TermEvent::Reply(b"\x1b]11;rgb:1414/1414/1414\x1b\\".to_vec())),
+    // Answered with the colours the person sees (the window's theme), so a program that picks
+    // its own colours by the background (Claude Code, Codex, vim) picks the right ones.
+    "10" if s(1) == "?" => Some(TermEvent::Reply(color_reply("10", reported_colors().0))),
+    "11" if s(1) == "?" => Some(TermEvent::Reply(color_reply("11", reported_colors().1))),
     _ => None,
   }
 }
@@ -649,6 +673,13 @@ mod tests {
   fn osc(s: &str) -> Option<TermEvent> {
     let parts: Vec<&[u8]> = s.split(';').map(str::as_bytes).collect();
     parse_osc(&parts)
+  }
+
+  #[test]
+  fn colour_queries_answer_with_the_theme() {
+    assert_eq!(color_reply("11", [0x12, 0xab, 0xff]), b"\x1b]11;rgb:1212/abab/ffff\x1b\\".to_vec());
+    assert!(matches!(osc("11;?"), Some(TermEvent::Reply(_))));
+    assert!(matches!(osc("10;?"), Some(TermEvent::Reply(_))));
   }
 
   #[test]

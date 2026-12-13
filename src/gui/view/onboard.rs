@@ -42,6 +42,8 @@ fn head(ui: &Ui, o: &Onboard) -> El {
     right = right.child(text(format!("Step {n} of 2")).key("step-count").font(ui_font(13.0, 400.0)).color(ui.text3).nowrap().mr(6.0));
   }
   right = match o.step {
+    // Shown again: it can be closed from the first step too.
+    Step::Name if o.again => right.child(quiet(ui, "Close").key("onboard-close").on_press(|s: &mut Gui| s.onboard_done())),
     Step::Name => right,
     Step::Tour => right.child(quiet(ui, if o.again { "Close" } else { "Skip" }).key("onboard-skip").help("Esc").on_press(|s: &mut Gui| s.onboard_done())),
   };

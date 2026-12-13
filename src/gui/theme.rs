@@ -72,27 +72,29 @@ pub fn ui(dark: bool) -> Ui {
       shadow: rgba(0, 0, 0, 0.5),
     }
   } else {
-    let k = |a: f32| rgba(55, 53, 47, a);
+    // Crisp, cool neutrals (ink on paper) rather than warm greys, so text stays sharp on
+    // bright and washed-out screens alike; the website's blue for focus.
+    let k = |a: f32| rgba(17, 18, 20, a);
     Ui {
       dark,
       bg: c(0xffffff),
-      side: c(0xf7f7f5),
+      side: c(0xf4f4f5),
       pane: c(0xffffff),
       raise: c(0xffffff),
-      text: c(0x37352f),
-      text2: c(0x787774),
-      text3: c(0xa5a29a),
-      line: k(0.09),
-      line2: k(0.16),
+      text: c(0x111214),
+      text2: c(0x4b4f57),
+      text3: c(0x80848c),
+      line: k(0.10),
+      line2: k(0.17),
       hover: k(0.05),
       active: k(0.08),
-      field: k(0.04),
-      attn: c(0xd44c47),
-      attn_soft: rgba(212, 76, 71, 0.1),
-      focus: c(0x2383e2),
-      kbd: k(0.07),
-      overlay: rgba(15, 15, 15, 0.25),
-      shadow: rgba(15, 15, 15, 0.12),
+      field: k(0.035),
+      attn: c(0xd92d2a),
+      attn_soft: rgba(217, 45, 42, 0.10),
+      focus: c(0x1d55e3),
+      kbd: k(0.06),
+      overlay: rgba(17, 18, 20, 0.28),
+      shadow: rgba(17, 18, 20, 0.14),
     }
   }
 }
@@ -112,15 +114,17 @@ pub fn term(dark: bool) -> TermPalette {
       ],
     }
   } else {
+    // Every colour readable on white (yellow is amber, "white" is a mid grey), as GitHub's light
+    // terminal does, so programs written for dark terminals stay legible.
     TermPalette {
-      fg: h(0x37352f),
+      fg: h(0x1f2328),
       bg: h(0xffffff),
-      cursor: h(0x37352f),
+      cursor: h(0x1f2328),
       cursor_accent: h(0xffffff),
-      selection: [35, 131, 226, 41],
+      selection: [29, 85, 227, 46],
       ansi: [
-        h(0x37352f), h(0xc4473a), h(0x3b7d4f), h(0xa1701b), h(0x2a64c5), h(0x8a4fb0), h(0x277a86), h(0xa5a29a),
-        h(0x787774), h(0xd65c4f), h(0x4a9161), h(0xb88229), h(0x3a78d8), h(0x9c62c2), h(0x318e9b), h(0x37352f),
+        h(0x24292f), h(0xcf222e), h(0x116329), h(0x9a6700), h(0x0969da), h(0x8250df), h(0x1b7c83), h(0x6e7781),
+        h(0x424a53), h(0xa40e26), h(0x1a7f37), h(0x7d4e00), h(0x0550ae), h(0x6639ba), h(0x1b6872), h(0x57606a),
       ],
     }
   }

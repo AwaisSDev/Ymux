@@ -1,7 +1,8 @@
 //! Anonymous usage pings, so the project can count installs and active users.
 //!
-//! What is sent, to https://ymux.site/api/ping, when the app starts and then
-//! every 30 minutes while it runs: a random install id (made on first run and
+//! What is sent, to https://ymux.site/api/ping, when the app starts, every 30
+//! minutes while it runs, and within about two minutes of new token usage (at
+//! most one ping every two minutes): a random install id (made on first run and
 //! kept in the data dir), the YMUX version, the OS and the CPU architecture,
 //! and this install's token usage from the usage history (`crate::history`):
 //! totals for all time and for today (requests, token counts, cost and
@@ -21,6 +22,20 @@ use crate::history::{History, Report, Totals};
 
 pub const ENDPOINT: &str = "https://ymux.site/api/ping";
 const EVERY: Duration = Duration::from_secs(30 * 60);
+/// How often the usage history is looked at, and the least time between two pings sent because
+/// usage changed.
+const CHECK: Duration = Duration::from_secs(60);
+const USAGE_GAP: Duration = Duration::from_secs(2 * 60);
+
+/// Whether to ping now: the first one, every [`EVERY`], and when usage has changed since the
+/// last ping and [`USAGE_GAP`] has passed (so the site's numbers follow a session that ends
+/// before the next heartbeat).
+pub fn due(since_last: Option<Duration>, usage_changed: bool) -> bool {
+  match since_last {
+    None => true,
+    Some(t) => t >= EVERY || (usage_changed && t >= USAGE_GAP),
+  }
+}
 
 fn env_on(key: &str) -> bool {
   std::env::var(key).is_ok_and(|v| !v.is_empty() && v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -108,16 +123,22 @@ pub fn spawn(runtime: &tokio::runtime::Runtime, data_dir: std::path::PathBuf) {
     let url = std::env::var("YMUX_TELEMETRY_URL").unwrap_or_else(|_| ENDPOINT.to_string());
     let Ok(client) = reqwest::Client::builder().timeout(Duration::from_secs(10)).build() else { return };
     let history = History::new(&data_dir);
-    let mut event = "start";
+    let mut sent: Option<(std::time::Instant, Value)> = None;
     loop {
-      let mut p = payload(&id, event);
       let day = crate::history::today();
       let today = history.report_until(&day, Some(1)).total;
-      p["usage"] = usage(&history.report_until(&day, None), &today, &day);
-      let body = p.to_string();
-      let _ = client.post(&url).header("content-type", "application/json").body(body).send().await;
-      event = "heartbeat";
-      tokio::time::sleep(EVERY).await;
+      let u = usage(&history.report_until(&day, None), &today, &day);
+      let changed = sent.as_ref().is_none_or(|(_, last)| last["all"] != u["all"]);
+      if due(sent.as_ref().map(|(at, _)| at.elapsed()), changed) {
+        let mut p = payload(&id, if sent.is_none() { "start" } else { "heartbeat" });
+        p["usage"] = u.clone();
+        let ok = client.post(&url).header("content-type", "application/json").body(p.to_string()).send().await.is_ok_and(|r| r.status().is_success());
+        // A ping that didn't get through is tried again at the next look.
+        if ok || sent.is_none() {
+          sent = Some((std::time::Instant::now(), if ok { u } else { Value::Null }));
+        }
+      }
+      tokio::time::sleep(CHECK).await;
     }
   });
 }
@@ -157,6 +178,16 @@ mod tests {
     assert_eq!(u["agents"], json!({"claude": 1000}));
     // Anything that isn't a plain model id is counted as "other".
     assert_eq!(u["models"], json!({"claude-opus-5-5": 1000, "other": 2000}));
+  }
+
+  #[test]
+  fn pings_follow_new_usage_without_flooding() {
+    let min = Duration::from_secs(60);
+    assert!(due(None, false), "the first ping");
+    assert!(!due(Some(min), true), "new usage waits for the gap");
+    assert!(due(Some(USAGE_GAP), true), "then goes");
+    assert!(!due(Some(USAGE_GAP * 3), false), "no news, no ping");
+    assert!(due(Some(EVERY), false), "the heartbeat");
   }
 
   #[test]

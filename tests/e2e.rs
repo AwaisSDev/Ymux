@@ -346,3 +346,25 @@ fn a_server_without_a_window_says_so_when_asked_to_raise_it() {
   assert_ne!(code, 0);
   assert!(err.contains("already running"), "{err}");
 }
+
+#[test]
+fn without_a_display_the_window_says_what_to_run_instead() {
+  let dir = std::env::temp_dir().join(format!("ymux-e2e-nodisplay-{}", std::process::id()));
+  let _ = std::fs::create_dir_all(&dir);
+  let socket = dir.join("s.sock").to_string_lossy().into_owned();
+  // Not a terminal and no DISPLAY / WAYLAND_DISPLAY (SSH, a service): a clear error, no window.
+  let out = Command::new(exe())
+    .args(["--socket", &socket, "--no-proxy"])
+    .env("YMUX_DATA_DIR", &dir)
+    .env_remove("DISPLAY")
+    .env_remove("WAYLAND_DISPLAY")
+    .env_remove("YMUX_PANE_ID")
+    .env_remove("YMUX_SOCKET")
+    .stdin(Stdio::null())
+    .output()
+    .unwrap();
+  let err = String::from_utf8_lossy(&out.stderr);
+  assert_ne!(out.status.code(), Some(0));
+  assert!(err.contains("no graphical display") && err.contains("ymux tui"), "{err}");
+  let _ = std::fs::remove_dir_all(dir);
+}
