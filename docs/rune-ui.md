@@ -56,7 +56,7 @@ WebSocket, no browser. It replaced the browser UI (Edge/Chrome in app mode), whi
 3. Command palette, usage modal, light and dark themes, every shortcut. Then delete the web UI (done).
 4. Onboarding on first run: your name, then the walkthrough with play/pause, back and next, watch
    again, Skip and Continue. The palette's "Watch the walkthrough" opens it again (done).
-5. Fixes after 0.3.0 (0.3.1): the window fits the screen and reopens where it was left; the
+5. Fixes after 0.3.0, released as 1.0.0: the window fits the screen and reopens where it was left; the
    walkthrough no longer runs a video player in the window; a touchpad pinch no longer blows up the
    text; terminals that only stream output redraw about 30 times a second (at once while you type,
    scroll or click), and the hub's snapshot is read at most every 60 ms, which cut the window's CPU
