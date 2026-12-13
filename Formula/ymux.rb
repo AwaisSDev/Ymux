@@ -4,18 +4,18 @@
 class Ymux < Formula
   desc "Terminal multiplexer for Claude Code, Codex and any agent CLI"
   homepage "https://ymux.site"
-  version "0.3.0"
+  version "1.0.0"
   license "MIT"
 
   on_macos do
-    url "https://github.com/AwaisSDev/Ymux/releases/download/v0.3.0/ymux-macos"
-    sha256 "5b095dbc39532a99a9b339bd7b2e5e25391f3e8950e03f7d6b3b38b23d8533d7"
+    url "https://github.com/AwaisSDev/Ymux/releases/download/v1.0.0/ymux-macos"
+    sha256 "c4106787a3cdeafae5fb2d619ce0d1cef109d9200cca3199bf04a25fe17be6fd"
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/AwaisSDev/Ymux/releases/download/v0.3.0/ymux-linux"
-      sha256 "c4371b431d9cfb7a976f4530c5779cd6f5e14bb79809a63435f08bc7a83f7807"
+      url "https://github.com/AwaisSDev/Ymux/releases/download/v1.0.0/ymux-linux"
+      sha256 "29c2842893eb227b8b05df507fd012ad92f3642e64ef1fa590d97fb20f83c51a"
     end
   end
 
