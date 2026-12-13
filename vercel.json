@@ -5,7 +5,88 @@
   "buildCommand": "",
   "outputDirectory": ".",
   "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/:path((?!api/).*)",
+      "has": [{ "type": "host", "value": "ymux.vercel.app" }],
+      "destination": "https://www.ymux.site/:path",
+      "permanent": true
+    },
+    { "source": "/download", "destination": "/#download", "permanent": false },
+    { "source": "/install", "destination": "/#download", "permanent": false },
+    { "source": "/faq", "destination": "/#faq", "permanent": false },
+    { "source": "/documentation", "destination": "/docs", "permanent": true },
+    { "source": "/llm.txt", "destination": "/llms.txt", "permanent": true },
+    { "source": "/github", "destination": "https://github.com/AwaisSDev/Ymux", "permanent": false },
+    { "source": "/releases", "destination": "https://github.com/AwaisSDev/Ymux/releases", "permanent": false }
+  ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        { "key": "Link", "value": "<https://www.ymux.site/>; rel=\"canonical\", <https://www.ymux.site/index.md>; rel=\"alternate\"; type=\"text/markdown\", <https://www.ymux.site/llms.txt>; rel=\"describedby\"; type=\"text/markdown\", <https://www.ymux.site/sitemap.xml>; rel=\"sitemap\"; type=\"application/xml\"" }
+      ]
+    },
+    {
+      "source": "/docs",
+      "headers": [
+        { "key": "Link", "value": "<https://www.ymux.site/docs.md>; rel=\"alternate\"; type=\"text/markdown\", <https://www.ymux.site/llms.txt>; rel=\"describedby\"; type=\"text/markdown\"" }
+      ]
+    },
+    {
+      "source": "/privacy",
+      "headers": [
+        { "key": "Link", "value": "<https://www.ymux.site/privacy.md>; rel=\"alternate\"; type=\"text/markdown\", <https://www.ymux.site/llms.txt>; rel=\"describedby\"; type=\"text/markdown\"" }
+      ]
+    },
+    {
+      "source": "/:file(index|docs|privacy).md",
+      "headers": [
+        { "key": "Content-Type", "value": "text/markdown; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" }
+      ]
+    },
+    { "source": "/index.md", "headers": [{ "key": "Link", "value": "<https://www.ymux.site/>; rel=\"canonical\"" }] },
+    { "source": "/docs.md", "headers": [{ "key": "Link", "value": "<https://www.ymux.site/docs>; rel=\"canonical\"" }] },
+    { "source": "/privacy.md", "headers": [{ "key": "Link", "value": "<https://www.ymux.site/privacy>; rel=\"canonical\"" }] },
+    {
+      "source": "/:file(robots.txt|llms.txt|llms-full.txt|sitemap.xml)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" }
+      ]
+    },
+    {
+      "source": "/:file(llms.txt|llms-full.txt)",
+      "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }]
+    },
+    {
+      "source": "/sitemap.xml",
+      "headers": [{ "key": "Content-Type", "value": "application/xml; charset=utf-8" }]
+    },
+    {
+      "source": "/site.webmanifest",
+      "headers": [{ "key": "Content-Type", "value": "application/manifest+json; charset=utf-8" }]
+    },
+    {
+      "source": "/:file(.*)\\.(jpg|webp|png|ico)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
+    },
+    {
+      "source": "/404",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    },
     {
       "source": "/admin",
       "headers": [
@@ -25,6 +106,10 @@
         {
           "key": "Cache-Control",
           "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     }

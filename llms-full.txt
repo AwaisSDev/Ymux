@@ -1,0 +1,331 @@
+# YMUX: the complete site for AI agents
+
+> Everything on https://www.ymux.site in one Markdown file: the overview and FAQ, the full documentation and the privacy policy. The short index is https://www.ymux.site/llms.txt.
+
+<!-- Source: https://www.ymux.site/ -->
+
+# YMUX: many agents, one window
+
+> YMUX is a free, open-source (MIT) terminal multiplexer for AI coding agents. It runs Claude Code, Codex, Gemini CLI, OpenCode, Aider and any other command-line program side by side in one native window on Windows, macOS and Linux, and tells you which agent needs you.
+
+- Website: https://www.ymux.site/
+- Documentation: https://www.ymux.site/docs
+- Source code: https://github.com/AwaisSDev/Ymux
+- Latest release: https://github.com/AwaisSDev/Ymux/releases/latest (version 1.0.1)
+- Made by Eris Labs. Price: free. No account and no subscription.
+
+## Works with the agents you already use
+
+Claude Code, Codex, Gemini CLI, OpenCode, Aider, and any command.
+
+Run every coding agent side by side, see at a glance which one needs you, and answer it without hunting for the right tab.
+
+## How it works
+
+1. **Add an agent.** Claude Code, Codex, Gemini CLI, OpenCode or Aider, or any command. Each opens in its own pane (`Ctrl+Shift+A`).
+2. **Sign in, or go free.** Claude Code asks you to sign in once. No subscription? OpenCode can run free models.
+3. **Answer when asked.** A pane that needs a decision turns red and sends a notification. One shortcut takes you there (`Ctrl+Shift+U`).
+
+## Features
+
+- **Knows who needs you.** Agent hooks report every turn. A pane waiting on a decision gets a red line, a count in the sidebar and a desktop notification.
+- **Agents message each other.** A busy agent gets messages at its next step through its hooks. An idle one gets them typed in, labelled as coming from a peer.
+- **Agents steer agents.** Switch another session's model, effort or permission mode, or run a command in it. Turning off permission prompts stays with you.
+- **Fan out research.** Split one question across several agents with `ymux fanout`. Every worker starts from the same brief and reads one cached prefix.
+- **Prompt cache, measured.** A local proxy reads each response's usage: cache reads, writes and API-equivalent cost per pane, with a warning when a cache breaks.
+- **A native window.** No browser tab and no Electron. One small file that opens its own window, with its fonts built in.
+
+## Download
+
+One file, no installer. YMUX opens in its own native window.
+
+- Windows 10/11: https://github.com/AwaisSDev/Ymux/releases/latest/download/ymux.exe
+- macOS: https://github.com/AwaisSDev/Ymux/releases/latest/download/ymux-macos
+- Linux (x86_64, glibc 2.31+): https://github.com/AwaisSDev/Ymux/releases/latest/download/ymux-linux
+
+macOS and Linux, one line:
+
+```bash
+curl -fsSL https://ymux.site/install.sh | sh
+```
+
+Homebrew:
+
+```bash
+brew tap awaissdev/ymux https://github.com/AwaisSDev/Ymux
+brew install ymux
+```
+
+## FAQ
+
+### What is YMUX?
+
+YMUX is a terminal multiplexer built for AI coding agents. It runs Claude Code, Codex, Gemini CLI, OpenCode, Aider or any command side by side in one native window on Windows, macOS and Linux, shows which agent is working, done or waiting on you, and lets agents message each other.
+
+### Is YMUX free?
+
+Yes. It's open source under the MIT license, with no account and no subscription. Your agents still use their own plans and keys.
+
+### How do I install YMUX?
+
+On macOS or Linux, run `curl -fsSL https://ymux.site/install.sh | sh`, or `brew install ymux` after `brew tap awaissdev/ymux https://github.com/AwaisSDev/Ymux`. On Windows 10 or 11, download `ymux.exe` and double-click it. There is nothing else to install.
+
+### Which agents does it work with?
+
+Claude Code, Codex, Gemini CLI, OpenCode and Aider are in the agent list. Any other command runs in a pane too, so a new CLI works on day one.
+
+### How does it know an agent needs me?
+
+Agent hooks report every turn. When one waits on a decision, its pane gets a red line, the sidebar shows a count and you get a desktop notification. `Ctrl+Shift+U` takes you to it.
+
+### Can agents talk to each other?
+
+Yes. Every pane has the `ymux` command, so an agent can start other agents, wait for them, read their screens and send them messages. A busy Claude Code gets a message at its next step; an idle agent gets it typed in, labelled as coming from a peer. `ymux ctl` can also change another session's model, effort or permission mode.
+
+### How is YMUX different from tmux?
+
+tmux is a general-purpose terminal multiplexer for Unix. YMUX is made for AI coding agents: it runs natively on Windows as well as macOS and Linux, opens its own window, knows each agent's state from its hooks, lets agents message each other and measures prompt caching. It also has a tmux-style terminal UI (`ymux tui`, prefix `Ctrl-b`). Unlike tmux, it can't detach and reattach sessions yet.
+
+### Does YMUX help with prompt caching and API costs?
+
+It measures them. A local proxy records each pane's cache reads, cache writes and API-equivalent cost, and warns when a cache breaks. For programs that set no cache breakpoints, `--cache-mode optimize` adds them, and `ymux fanout` workers share one cached prefix instead of each writing it again.
+
+### Do I need a browser or an installer?
+
+No. YMUX is one file that opens its own native window on Windows, macOS and Linux. To run it without a window, start it with `--no-window`.
+
+### Does it send my data anywhere?
+
+One small anonymous ping when it starts and every 30 minutes: a random install ID, the version, your OS and token counts from the cache proxy. Never file names, prompts or terminal content. Turn it off with `--no-telemetry`. The details are on the privacy page: https://www.ymux.site/privacy
+
+---
+
+<!-- Source: https://www.ymux.site/docs -->
+
+# YMUX documentation
+
+YMUX is a free, open-source terminal multiplexer for AI coding agents. It runs Claude Code, Codex, Gemini CLI, OpenCode, Aider and any other command-line program side by side in one native window on Windows, macOS and Linux. It shows which agent is working, which one is done and which one needs you, lets agents message and drive each other, and measures prompt caching per pane through a local proxy.
+
+Current version: 1.0.1. License: MIT. Source code: [github.com/AwaisSDev/Ymux](https://github.com/AwaisSDev/Ymux).
+
+## Install
+
+### macOS and Linux
+
+One line. It installs the latest release to `~/.local/bin` (set `YMUX_INSTALL_DIR` to change it):
+
+```bash
+curl -fsSL https://ymux.site/install.sh | sh
+```
+
+On Linux (x86_64), YMUX runs on any distribution with glibc 2.31 or newer: Ubuntu 20.04, Debian 11, Fedora 32 and later.
+
+### Homebrew
+
+For macOS, and Linux on x86_64:
+
+```bash
+brew tap awaissdev/ymux https://github.com/AwaisSDev/Ymux
+brew install ymux
+```
+
+### Windows 10 and 11
+
+Download `ymux.exe` from [the latest release](https://github.com/AwaisSDev/Ymux/releases/latest) and double-click it. Until the Microsoft Store listing is live, Windows shows "Windows protected your PC" for the unsigned file: click **More info**, then **Run anyway**. YMUX needs Windows 10 version 1809 or later for ConPTY. The default shell is `pwsh`, then `powershell`, then `cmd`. Set `YMUX_SHELL` to change it.
+
+### From source
+
+```bash
+cargo install --git https://github.com/AwaisSDev/Ymux
+```
+
+There is nothing else to install: YMUX is one file. Run it and it opens in its own window.
+
+## Quick start
+
+```bash
+ymux                      # the app window, with your shell
+ymux -- claude            # the app with Claude Code in the first pane
+ymux tui                  # the terminal UI instead of a window
+ymux setup                # optional: hooks in ~/.claude/settings.json + the ymux skill
+```
+
+Press `Ctrl+Shift+A` to add an agent pane, or `Ctrl+K` to open the command palette. When a pane needs a decision, press `Ctrl+Shift+U` to jump to it.
+
+## The app window
+
+`ymux` opens a native window in the same process as the server: no browser, no Electron and no local web server. Closing the window quits YMUX. Terminals draw on the GPU in Geist Mono, with 16, 256 and true colours, wide characters and emoji. Text reflows when a pane changes width, scrollback included.
+
+`ymux --no-window` runs the server and the first pane headless, as `ymux server` does.
+
+- **Sidebar:** one card per workspace, with its latest notification, git branch and folder, a chip per pane with a state dot, and a badge for panes that want you.
+- **Panes:** each has a header with the agent icon, title, branch and folder, the cache hit rate and cost, unread messages and a state chip: Working, Done or Needs you.
+- **Notifications:** toasts in the window, and desktop notifications when the window is in the background.
+- **Splits:** drag the gaps between panes to resize them.
+- **Browser panes** (`Ctrl+Shift+B`): open a page such as `localhost:3000` in your browser, with an "Open again" button in the pane.
+- **Command palette** (`Ctrl+K`): new terminal, Claude, Codex or Gemini panes, browser, workspace, rename, close, cache mode and keep-alive. Type a URL to open it, or a command to run it in a new pane.
+- **Text size:** `Ctrl+=`, `Ctrl+-`, `Ctrl+0`, or `Ctrl` with the mouse wheel.
+
+### Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+K` | Command palette |
+| `Ctrl+Shift+D` / `Ctrl+Shift+E` | Split right / down |
+| `Ctrl+Shift+A` | New agent pane |
+| `Ctrl+Shift+B` | Browser pane |
+| `Ctrl+Shift+T` | New workspace |
+| `Ctrl+Shift+W` | Close pane |
+| `Ctrl+Shift+U` | Jump to the pane that needs you |
+| `Ctrl+Alt+arrows` | Move focus |
+| `Alt+1` to `Alt+9` | Switch workspace |
+| `Ctrl+Shift+S` | Toggle sidebar |
+| `Ctrl+C` / `Ctrl+V` | Copy (when text is selected) / paste |
+
+## The terminal UI
+
+`ymux tui` runs YMUX inside your current terminal, like tmux. The prefix is `Ctrl-b` (set `YMUX_PREFIX=C-a` to change it). After the prefix:
+
+| Key | Action |
+|---|---|
+| <code>&#124;</code> or `%` / `-` or `"` | Split right / down |
+| `a` | New agent pane (asks for the command, `claude` by default) |
+| `c` | New workspace |
+| `n`, `p`, `1` to `9` | Switch workspace |
+| Arrows or `hjkl` / `HJKL` | Move focus / resize |
+| `z` | Zoom pane |
+| `u` | Jump to the pane that needs you |
+| `[` | Scroll mode (the mouse wheel works too) |
+| `r` / `R` | Rename pane / workspace |
+| `x` | Close pane |
+| `b` | Toggle sidebar |
+| `?` | Help |
+| `q` | Quit |
+
+## How YMUX knows an agent needs you
+
+| Source | What it reports |
+|---|---|
+| Claude Code hooks | Prompt submitted: working. Permission prompt: needs you. Stop: done, with the last message as the notification. YMUX passes its hooks with `--settings`, so your own settings stay untouched. |
+| Codex | `notify` on launch: turn complete means done. |
+| Escape sequences from any program | OSC 9, OSC 777 and OSC 99 notifications, OSC 9;4 progress, OSC 7 working directory, OSC 0/2 title, and BEL for attention. |
+| Output | Quiet for 1.5 seconds (`--quiet-ms`) means idle. |
+
+A pane waiting on a decision gets a red line, a count in the sidebar and a desktop notification.
+
+## Agents talking to each other
+
+Every pane gets `YMUX_SOCKET`, `YMUX_PANE_ID`, `YMUX_WORKSPACE_ID`, `YMUX_PARENT_PANE` (when another pane started it), `ymux` on its `PATH`, and `ANTHROPIC_BASE_URL` pointing at the cache proxy. So an agent can start, watch and message other agents:
+
+```bash
+ymux new --agent claude --name tests --prompt "run the tests and fix failures"
+ymux wait tests --until done
+ymux read tests -n 40
+ymux msg --to tests "also cover the Windows path case"
+ymux msg --to parent --file report.md
+ymux inbox --wait 60
+ymux send p4 "cargo build" --enter
+ymux notify "ready for review"
+ymux events                     # JSON lines: notifications, messages, state changes
+```
+
+How a message reaches its target depends on the target's state:
+
+- **Claude Code while busy:** the message is queued and added as context at its next step through the `PostToolUse` hook. If Claude is about to stop, the `Stop` hook hands it the messages so it keeps going and answers them.
+- **An agent idle at its prompt:** the message is typed in, labelled as coming from a peer and not from the user.
+- **An agent waiting on a permission dialog:** never typed into. The message waits in its inbox.
+- **Shells and other programs:** the inbox (`ymux inbox`).
+
+### Driving another agent's session
+
+`ymux ctl` changes another Claude Code session's settings and runs commands in it. It waits until that agent is at its prompt, then prints the end of its screen.
+
+```bash
+ymux ctl tests model sonnet          # /model
+ymux ctl tests effort xhigh          # /effort
+ymux ctl tests mode plan             # permission mode
+ymux ctl tests run "cargo test"      # runs in that session's shell
+ymux ctl tests slash "/review"       # any slash command
+ymux ctl tests interrupt             # Esc
+```
+
+`ctl` will never switch an agent to `bypassPermissions` or `dontAsk`: only you can turn off permission prompts.
+
+## Fan-out research
+
+`ymux fanout` splits one question across several agents:
+
+```bash
+ymux fanout --agent claude --brief @brief.md \
+  --task "survey prior art" --task "trace our code paths" --task "list the risks" --wait
+```
+
+Each worker's prompt is the same brief, byte for byte, followed by its own task and where to write its report. YMUX starts the first worker and waits until its prompt prefix is in the cache, so the other workers read that prefix at a tenth of the price instead of each writing it again. Workers message the caller when they finish.
+
+## Prompt caching, measured
+
+Every pane's Anthropic API traffic goes through a local proxy that streams responses through unchanged and records their usage, per pane:
+
+```bash
+ymux cache
+# p1  38 req  hit 96.1%  read 1.21M  write 48.2k  uncached 1.1k  out 31.0k  $0.4123 (no-cache $2.9010, saved 86%)
+```
+
+- **Cache-health check:** when a request reads much less from the cache than the previous request of the same conversation cached, the pane shows a red `cache miss!` pill and `ymux cache` explains why.
+- **`--cache-mode optimize`:** for programs that send no `cache_control`, YMUX adds cache breakpoints (never more than four). Requests that already have them, such as Claude Code's, are forwarded byte for byte.
+- **`--keepalive`:** keeps an idle pane's cache warm, so coming back costs a cache read instead of a full re-write. Off by default because it spends tokens.
+- **Cache-stable panes:** every pane gets the same agent system prompt, so they share one cached prefix.
+
+`--no-proxy` turns the proxy off, and `ymux new --no-proxy` does it for one pane.
+
+## Architecture
+
+- One process holds the hub: workspaces, split trees, panes, inboxes and notifications.
+- Panes run on ConPTY on Windows and a Unix pty elsewhere.
+- The control socket is a named pipe on Windows and a Unix socket in a private directory elsewhere. The protocol is JSON lines; `ymux methods` lists every method.
+- `ymux server` runs the hub without a UI, for scripts and CI. `--session NAME` runs several independent servers.
+
+## Not done yet
+
+- Panes live as long as the app. There is no detach and attach like tmux yet.
+- Browser panes open in your browser rather than inside the window.
+- Gemini CLI, OpenCode and other agents report state through escape sequences and output only, without native hooks yet.
+
+## Privacy and telemetry
+
+Release builds send one small anonymous ping when the app starts and every 30 minutes: a random install ID, the version, the OS and CPU architecture, and token counts from the cache proxy. Never file names, paths, commands, prompts, responses, terminal content, usernames or API keys. Turn it off with `--no-telemetry`, `YMUX_NO_TELEMETRY=1` or `DO_NOT_TRACK=1`. Details: [Privacy](https://www.ymux.site/privacy).
+
+## License
+
+YMUX is open source under the [MIT license](https://github.com/AwaisSDev/Ymux/blob/HEAD/LICENSE). Bundled third-party files keep their own licenses.
+
+---
+
+<!-- Source: https://www.ymux.site/privacy -->
+
+# Privacy · YMUX
+
+YMUX is made by Eris Labs. Last updated December 6, 2026. HTML version: https://www.ymux.site/privacy
+
+## The app
+
+Release builds of YMUX (version 0.1.1 and later) send one small anonymous ping to `ymux.site` when the app starts, and every 30 minutes while it runs. It lets us count how many people use YMUX and see how much prompt caching saves. Each ping contains only:
+
+- a random install ID, created on first run and stored on your computer
+- the YMUX version
+- your operating system (Windows, macOS or Linux) and CPU architecture
+- from the next release on: how many tokens went through YMUX's cache proxy, for all time and for today. That means the number of requests, token counts (uncached, read from cache, written to cache, output), what they would cost at the API's list prices with and without the cache, and token counts per agent (such as Claude Code or Codex) and per model name
+
+It never contains file names, paths, commands, prompts, responses, terminal content, usernames, API keys or anything from your projects. We keep the usage numbers under the random install ID, which isn't linked to you, and we don't store IP addresses.
+
+To turn it off, start YMUX with `--no-telemetry`, or set `YMUX_NO_TELEMETRY=1` or `DO_NOT_TRACK=1`. Everything else YMUX does stays on your computer. Your agents talk to their own providers (for example Anthropic or OpenAI) under those providers' terms.
+
+## This website
+
+ymux.site uses Vercel Web Analytics to count visitors and page views. It doesn't use cookies and doesn't identify you. When you click a download button we add one to a download counter before sending you to the file on GitHub.
+
+## Source code
+
+YMUX is open source under the MIT license. The ping is in [src/telemetry.rs](https://github.com/AwaisSDev/Ymux/blob/HEAD/src/telemetry.rs), so you can check exactly what it sends.
+
+Questions: [open an issue on GitHub](https://github.com/AwaisSDev/Ymux/issues).

@@ -3,16 +3,213 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>YMUX · Many agents. One window.</title>
-<meta name="description" content="YMUX runs Claude Code, Codex, OpenCode and any agent CLI side by side in one native window. It knows which one needs you, lets agents message each other, and measures the prompt cache. Windows, macOS and Linux.">
-<meta property="og:title" content="YMUX · Many agents. One window.">
-<meta property="og:description" content="Run Claude Code, Codex, OpenCode and any agent CLI side by side in one native window. Windows, macOS and Linux.">
+<title>YMUX: run Claude Code, Codex and Gemini CLI side by side</title>
+<meta name="description" content="YMUX is a free, open-source terminal for AI coding agents. Run Claude Code, Codex, Gemini CLI and any agent CLI side by side on Windows, macOS and Linux.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+<meta name="author" content="Eris Labs">
+<meta name="application-name" content="YMUX">
+<link rel="canonical" href="https://www.ymux.site/">
+<link rel="alternate" type="text/markdown" href="https://www.ymux.site/index.md" title="YMUX overview (Markdown)">
+<link rel="describedby" type="text/markdown" href="https://www.ymux.site/llms.txt">
+<link rel="help" href="https://www.ymux.site/docs">
 <meta property="og:type" content="website">
-<meta property="og:image" content="og.jpg">
+<meta property="og:site_name" content="YMUX">
+<meta property="og:title" content="YMUX · Many agents. One window.">
+<meta property="og:description" content="Run Claude Code, Codex, Gemini CLI and any agent CLI side by side in one native window, and always know which one needs you. Free and open source for Windows, macOS and Linux.">
+<meta property="og:url" content="https://www.ymux.site/">
+<meta property="og:image" content="https://www.ymux.site/og.jpg">
+<meta property="og:image:secure_url" content="https://www.ymux.site/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta property="og:image:alt" content="The YMUX window running Claude Code, Codex, Gemini CLI and OpenCode side by side">
+<meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="YMUX · Many agents. One window.">
+<meta name="twitter:description" content="Run Claude Code, Codex, Gemini CLI and any agent CLI side by side, and always know which one needs you. Free for Windows, macOS and Linux.">
+<meta name="twitter:image" content="https://www.ymux.site/og.jpg">
+<meta name="twitter:image:alt" content="The YMUX window running Claude Code, Codex, Gemini CLI and OpenCode side by side">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" as="image" href="/app.webp" type="image/webp" fetchpriority="high">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://www.ymux.site/#org",
+   "name": "Eris Labs",
+   "url": "https://www.ymux.site/",
+   "logo": { "@type": "ImageObject", "url": "https://www.ymux.site/icon-512.png", "width": 512, "height": 512 }
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://www.ymux.site/#website",
+   "url": "https://www.ymux.site/",
+   "name": "YMUX",
+   "alternateName": ["ymux", "ymux.site"],
+   "description": "The website of YMUX, a free, open-source terminal multiplexer for AI coding agents.",
+   "inLanguage": "en",
+   "publisher": { "@id": "https://www.ymux.site/#org" }
+  },
+  {
+   "@type": "WebPage",
+   "@id": "https://www.ymux.site/#webpage",
+   "url": "https://www.ymux.site/",
+   "name": "YMUX: run Claude Code, Codex and Gemini CLI side by side",
+   "description": "YMUX is a free, open-source terminal for AI coding agents. Run Claude Code, Codex, Gemini CLI and any agent CLI side by side on Windows, macOS and Linux.",
+   "inLanguage": "en",
+   "isPartOf": { "@id": "https://www.ymux.site/#website" },
+   "about": { "@id": "https://www.ymux.site/#software" },
+   "mainEntity": { "@id": "https://www.ymux.site/#software" },
+   "primaryImageOfPage": { "@id": "https://www.ymux.site/#screenshot" },
+   "dateModified": "2026-12-13"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "@id": "https://www.ymux.site/#software",
+   "name": "YMUX",
+   "alternateName": "ymux",
+   "description": "YMUX is a terminal multiplexer for AI coding agents. It runs Claude Code, Codex, Gemini CLI, OpenCode, Aider and any other command-line program side by side in one native window, shows which agent is working, done or waiting on you, lets agents message and drive each other, and measures prompt caching per pane.",
+   "url": "https://www.ymux.site/",
+   "sameAs": ["https://github.com/AwaisSDev/Ymux"],
+   "applicationCategory": "DeveloperApplication",
+   "applicationSubCategory": "Terminal multiplexer",
+   "operatingSystem": "Windows 10, Windows 11, macOS, Linux",
+   "softwareVersion": "1.0.1",
+   "softwareRequirements": "Windows 10 version 1809 or later; on Linux, x86_64 with glibc 2.31 or later",
+   "downloadUrl": "https://github.com/AwaisSDev/Ymux/releases/latest",
+   "installUrl": "https://www.ymux.site/#download",
+   "softwareHelp": { "@type": "CreativeWork", "url": "https://www.ymux.site/docs" },
+   "releaseNotes": "https://github.com/AwaisSDev/Ymux/releases",
+   "license": "https://opensource.org/licenses/MIT",
+   "isAccessibleForFree": true,
+   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock" },
+   "screenshot": { "@type": "ImageObject", "@id": "https://www.ymux.site/#screenshot", "url": "https://www.ymux.site/app.jpg", "width": 2880, "height": 1800, "caption": "YMUX running Claude Code, OpenCode, Gemini CLI and Codex in one window, with Codex waiting on a decision" },
+   "image": "https://www.ymux.site/og.jpg",
+   "featureList": [
+    "Run Claude Code, Codex, Gemini CLI, OpenCode, Aider or any command side by side in split panes",
+    "Shows which agent is working, done or needs you, with desktop notifications",
+    "Agents message each other and steer each other's sessions over a local socket",
+    "Fan out one research question across several agents that share one cached prompt prefix",
+    "Local proxy measures prompt cache reads, writes and API-equivalent cost per pane",
+    "Native GPU-drawn window: no browser and no Electron, one small file",
+    "tmux-style terminal UI with ymux tui"
+   ],
+   "keywords": "terminal multiplexer, AI coding agents, Claude Code, Codex, Gemini CLI, OpenCode, Aider, tmux alternative for Windows, prompt caching, multi-agent",
+   "author": { "@id": "https://www.ymux.site/#org" },
+   "publisher": { "@id": "https://www.ymux.site/#org" }
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://www.ymux.site/#source",
+   "name": "YMUX source code",
+   "codeRepository": "https://github.com/AwaisSDev/Ymux",
+   "programmingLanguage": "Rust",
+   "license": "https://opensource.org/licenses/MIT",
+   "targetProduct": { "@id": "https://www.ymux.site/#software" },
+   "author": { "@id": "https://www.ymux.site/#org" }
+  }
+ ]
+}
+</script>
+<!-- faq-ld: generated from the FAQ below by tools/build_docs.py -->
+<script type="application/ld+json" id="faq-ld">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "@id": "https://www.ymux.site/#faq",
+ "isPartOf": {
+  "@id": "https://www.ymux.site/#webpage"
+ },
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "What is YMUX?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "YMUX is a terminal multiplexer built for AI coding agents. It runs Claude Code, Codex, Gemini CLI, OpenCode, Aider or any command side by side in one native window on Windows, macOS and Linux, shows which agent is working, done or waiting on you, and lets agents message each other."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Is YMUX free?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. It's open source under the MIT license, with no account and no subscription. Your agents still use their own plans and keys."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How do I install YMUX?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "On macOS or Linux, run curl -fsSL https://ymux.site/install.sh | sh, or brew install ymux after brew tap awaissdev/ymux https://github.com/AwaisSDev/Ymux. On Windows 10 or 11, download ymux.exe and double-click it. There is nothing else to install."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Which agents does it work with?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Claude Code, Codex, Gemini CLI, OpenCode and Aider are in the agent list. Any other command runs in a pane too, so a new CLI works on day one."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How does it know an agent needs me?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Agent hooks report every turn. When one waits on a decision, its pane gets a red line, the sidebar shows a count and you get a desktop notification. Ctrl ⇧ U takes you to it."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Can agents talk to each other?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. Every pane has the ymux command, so an agent can start other agents, wait for them, read their screens and send them messages. A busy Claude Code gets a message at its next step; an idle agent gets it typed in, labelled as coming from a peer. ymux ctl can also change another session's model, effort or permission mode."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How is YMUX different from tmux?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "tmux is a general-purpose terminal multiplexer for Unix. YMUX is made for AI coding agents: it runs natively on Windows as well as macOS and Linux, opens its own window, knows each agent's state from its hooks, lets agents message each other and measures prompt caching. It also has a tmux-style terminal UI (ymux tui, prefix Ctrl-b). Unlike tmux, it can't detach and reattach sessions yet."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Does YMUX help with prompt caching and API costs?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "It measures them. A local proxy records each pane's cache reads, cache writes and API-equivalent cost, and warns when a cache breaks. For programs that set no cache breakpoints, --cache-mode optimize adds them, and ymux fanout workers share one cached prefix instead of each writing it again."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Do I need a browser or an installer?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "No. YMUX is one file that opens its own native window on Windows, macOS and Linux. To run it without a window, start it with --no-window."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Does it send my data anywhere?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "One small anonymous ping when it starts and every 30 minutes: a random install ID, the version, your OS and token counts from the cache proxy. Never file names, prompts or terminal content. Turn it off with --no-telemetry. The details are on the privacy page."
+   }
+  }
+ ]
+}
+</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3CclipPath id='c'%3E%3Cpath d='M32 16L31.99 21.37L31.95 23.09L31.88 24.32L31.78 25.32L31.65 26.16L31.50 26.90L31.32 27.55L31.11 28.13L30.86 28.65L30.59 29.12L30.27 29.54L29.93 29.93L29.54 30.27L29.12 30.59L28.65 30.86L28.13 31.11L27.55 31.32L26.90 31.50L26.16 31.65L25.32 31.78L24.32 31.88L23.09 31.95L21.37 31.99L16 32L10.63 31.99L8.91 31.95L7.68 31.88L6.68 31.78L5.84 31.65L5.10 31.50L4.45 31.32L3.87 31.11L3.35 30.86L2.88 30.59L2.46 30.27L2.07 29.93L1.73 29.54L1.41 29.12L1.14 28.65L0.89 28.13L0.68 27.55L0.50 26.90L0.35 26.16L0.22 25.32L0.12 24.32L0.05 23.09L0.01 21.37L0 16L0.01 10.63L0.05 8.91L0.12 7.68L0.22 6.68L0.35 5.84L0.50 5.10L0.68 4.45L0.89 3.87L1.14 3.35L1.41 2.88L1.73 2.46L2.07 2.07L2.46 1.73L2.88 1.41L3.35 1.14L3.87 0.89L4.45 0.68L5.10 0.50L5.84 0.35L6.68 0.22L7.68 0.12L8.91 0.05L10.63 0.01L16 0L21.37 0.01L23.09 0.05L24.32 0.12L25.32 0.22L26.16 0.35L26.90 0.50L27.55 0.68L28.13 0.89L28.65 1.14L29.12 1.41L29.54 1.73L29.93 2.07L30.27 2.46L30.59 2.88L30.86 3.35L31.11 3.87L31.32 4.45L31.50 5.10L31.65 5.84L31.78 6.68L31.88 7.68L31.95 8.91L31.99 10.63Z'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='32' height='32' fill='%23ececec'/%3E%3Cpath d='M-1 -1L16 16L33 -1M16 16V33' stroke='%23171717' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -85,7 +282,7 @@ h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.08; margin-top: 10px; }
 .hero .front-c { z-index: 2; }
 .hero-copy { position: relative; z-index: 3; padding: 70px 24px 0; color: #fff; }
 h1 { font-size: clamp(42px, 5.8vw, 82px); line-height: 1; letter-spacing: -.05em; }
-.lede { margin: 18px auto 0; max-width: 470px; font-size: 17px; line-height: 1.5; color: rgba(255, 255, 255, .9); text-wrap: balance; }
+.lede { margin: 18px auto 0; max-width: 600px; font-size: 17px; line-height: 1.5; color: rgba(255, 255, 255, .9); text-wrap: balance; }
 .cta { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .hero .win { position: relative; z-index: 1; width: min(1060px, 100% - 64px); margin: 56px auto 0; }
 .hero .win .frame { --r: 22px; padding: 12px; background: rgba(255, 255, 255, .2); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25), 0 40px 80px rgba(10, 30, 90, .35); }
@@ -238,17 +435,17 @@ footer a { text-decoration: none; }
   <header class="nav">
     <div class="nav-in">
       <a class="brand" href="#top" aria-label="YMUX home"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="mk3"><path d="M32 16L31.99 21.37L31.95 23.09L31.88 24.32L31.78 25.32L31.65 26.16L31.50 26.90L31.32 27.55L31.11 28.13L30.86 28.65L30.59 29.12L30.27 29.54L29.93 29.93L29.54 30.27L29.12 30.59L28.65 30.86L28.13 31.11L27.55 31.32L26.90 31.50L26.16 31.65L25.32 31.78L24.32 31.88L23.09 31.95L21.37 31.99L16 32L10.63 31.99L8.91 31.95L7.68 31.88L6.68 31.78L5.84 31.65L5.10 31.50L4.45 31.32L3.87 31.11L3.35 30.86L2.88 30.59L2.46 30.27L2.07 29.93L1.73 29.54L1.41 29.12L1.14 28.65L0.89 28.13L0.68 27.55L0.50 26.90L0.35 26.16L0.22 25.32L0.12 24.32L0.05 23.09L0.01 21.37L0 16L0.01 10.63L0.05 8.91L0.12 7.68L0.22 6.68L0.35 5.84L0.50 5.10L0.68 4.45L0.89 3.87L1.14 3.35L1.41 2.88L1.73 2.46L2.07 2.07L2.46 1.73L2.88 1.41L3.35 1.14L3.87 0.89L4.45 0.68L5.10 0.50L5.84 0.35L6.68 0.22L7.68 0.12L8.91 0.05L10.63 0.01L16 0L21.37 0.01L23.09 0.05L24.32 0.12L25.32 0.22L26.16 0.35L26.90 0.50L27.55 0.68L28.13 0.89L28.65 1.14L29.12 1.41L29.54 1.73L29.93 2.07L30.27 2.46L30.59 2.88L30.86 3.35L31.11 3.87L31.32 4.45L31.50 5.10L31.65 5.84L31.78 6.68L31.88 7.68L31.95 8.91L31.99 10.63Z"/></clipPath></defs><g clip-path="url(#mk3)"><rect width="32" height="32" fill="#FFFFFF"/><path d="M-1 -1L16 16L33 -1M16 16V33" fill="none" stroke="#1D55E3" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>YMUX</a>
-      <nav class="nav-links" aria-label="Sections"><a href="#how">How it works</a><a href="#features">Features</a><a href="#faq">FAQ</a><a href="https://github.com/AwaisSDev/Ymux" target="_blank" rel="noopener">GitHub</a></nav>
+      <nav class="nav-links" aria-label="Sections"><a href="#how">How it works</a><a href="#features">Features</a><a href="#faq">FAQ</a><a href="/docs">Docs</a><a href="https://github.com/AwaisSDev/Ymux" target="_blank" rel="noopener">GitHub</a></nav>
       <a class="pill line" href="#download">Download <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
     </div>
   </header>
   <div class="hero-copy">
     <h1>Many agents.<br>One window.</h1>
-    <p class="lede">Claude Code, Codex, Gemini and any agent CLI, side by side. YMUX tells you which one needs you.</p>
+    <p class="lede">The terminal for AI coding agents. Claude Code, Codex, Gemini and any agent CLI, side by side. YMUX tells you which one needs you.</p>
     <div class="cta"><a class="pill huge" id="dl-main" href="https://github.com/AwaisSDev/Ymux/releases/latest"><span id="dl-label">Download free</span><svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
   </div>
   <div class="win" id="win">
-    <div class="frame sq"><picture><source srcset="app.webp" type="image/webp"><img class="sq" src="app.jpg" width="1440" height="900" alt="The YMUX window with four agents in a workspace called atlas. Claude Code is fixing a failing test, OpenCode is adding a dark mode toggle, Gemini CLI is writing tests, and Codex is marked Needs you while it asks whether to apply a migration to staging."></picture></div>
+    <div class="frame sq"><picture><source srcset="app.webp" type="image/webp"><img class="sq" src="app.jpg" width="1440" height="900" fetchpriority="high" decoding="async" alt="The YMUX window with four agents in a workspace called atlas. Claude Code is fixing a failing test, OpenCode is adding a dark mode toggle, Gemini CLI is writing tests, and Codex is marked Needs you while it asks whether to apply a migration to staging."></picture></div>
   </div>
   <canvas class="front-c" data-hills="hero" aria-hidden="true"></canvas>
 </div>
@@ -336,9 +533,14 @@ free models included
   <div class="wrap">
     <div class="faq-head"><div class="q">Got questions?</div><h2 id="faq-h">We've got answers.</h2></div>
     <div class="faq">
-      <details open><summary>Is YMUX free?<span class="pm" aria-hidden="true"></span></summary><p>Yes. It's open source under the MIT license, with no account and no subscription. Your agents still use their own plans and keys.</p></details>
+      <details open><summary>What is YMUX?<span class="pm" aria-hidden="true"></span></summary><p>YMUX is a terminal multiplexer built for AI coding agents. It runs Claude Code, Codex, Gemini CLI, OpenCode, Aider or any command side by side in one native window on Windows, macOS and Linux, shows which agent is working, done or waiting on you, and lets agents message each other.</p></details>
+      <details><summary>Is YMUX free?<span class="pm" aria-hidden="true"></span></summary><p>Yes. It's open source under the MIT license, with no account and no subscription. Your agents still use their own plans and keys.</p></details>
+      <details><summary>How do I install YMUX?<span class="pm" aria-hidden="true"></span></summary><p>On macOS or Linux, run <code>curl -fsSL https://ymux.site/install.sh | sh</code>, or <code>brew install ymux</code> after <code>brew tap awaissdev/ymux https://github.com/AwaisSDev/Ymux</code>. On Windows 10 or 11, download <code>ymux.exe</code> and double-click it. There is nothing else to install.</p></details>
       <details><summary>Which agents does it work with?<span class="pm" aria-hidden="true"></span></summary><p>Claude Code, Codex, Gemini CLI, OpenCode and Aider are in the agent list. Any other command runs in a pane too, so a new CLI works on day one.</p></details>
       <details><summary>How does it know an agent needs me?<span class="pm" aria-hidden="true"></span></summary><p>Agent hooks report every turn. When one waits on a decision, its pane gets a red line, the sidebar shows a count and you get a desktop notification. <kbd class="sq">Ctrl</kbd> <kbd class="sq">⇧</kbd> <kbd class="sq">U</kbd> takes you to it.</p></details>
+      <details><summary>Can agents talk to each other?<span class="pm" aria-hidden="true"></span></summary><p>Yes. Every pane has the <code>ymux</code> command, so an agent can start other agents, wait for them, read their screens and send them messages. A busy Claude Code gets a message at its next step; an idle agent gets it typed in, labelled as coming from a peer. <code>ymux ctl</code> can also change another session's model, effort or permission mode.</p></details>
+      <details><summary>How is YMUX different from tmux?<span class="pm" aria-hidden="true"></span></summary><p>tmux is a general-purpose terminal multiplexer for Unix. YMUX is made for AI coding agents: it runs natively on Windows as well as macOS and Linux, opens its own window, knows each agent's state from its hooks, lets agents message each other and measures prompt caching. It also has a tmux-style terminal UI (<code>ymux tui</code>, prefix <code>Ctrl-b</code>). Unlike tmux, it can't detach and reattach sessions yet.</p></details>
+      <details><summary>Does YMUX help with prompt caching and API costs?<span class="pm" aria-hidden="true"></span></summary><p>It measures them. A local proxy records each pane's cache reads, cache writes and API-equivalent cost, and warns when a cache breaks. For programs that set no cache breakpoints, <code>--cache-mode optimize</code> adds them, and <code>ymux fanout</code> workers share one cached prefix instead of each writing it again.</p></details>
       <details><summary>Do I need a browser or an installer?<span class="pm" aria-hidden="true"></span></summary><p>No. YMUX is one file that opens its own native window on Windows, macOS and Linux. To run it without a window, start it with <code>--no-window</code>.</p></details>
       <details><summary>Does it send my data anywhere?<span class="pm" aria-hidden="true"></span></summary><p>One small anonymous ping when it starts and every 30 minutes: a random install ID, the version, your OS and token counts from the cache proxy. Never file names, prompts or terminal content. Turn it off with <code>--no-telemetry</code>. The details are on the <a href="/privacy">privacy page</a>.</p></details>
     </div>
@@ -351,9 +553,9 @@ free models included
     <h2 id="dl-h">Ready to give your agents one window?</h2>
     <p class="sub">One file, no installer. YMUX opens in its own native window.</p>
     <div class="cta" id="oses">
-      <a class="pill big onsky dim" data-os="Windows" href="/api/dl?os=windows">Windows</a>
-      <a class="pill big onsky dim" data-os="macOS" href="/api/dl?os=macos">macOS</a>
-      <a class="pill big onsky dim" data-os="Linux" href="/api/dl?os=linux">Linux</a>
+      <a class="pill big onsky dim" data-os="Windows" href="/api/dl?os=windows" rel="nofollow">Windows</a>
+      <a class="pill big onsky dim" data-os="macOS" href="/api/dl?os=macos" rel="nofollow">macOS</a>
+      <a class="pill big onsky dim" data-os="Linux" href="/api/dl?os=linux" rel="nofollow">Linux</a>
     </div>
     <div><div class="one sq"><code id="src-cmd"><span>$ </span>curl -fsSL https://ymux.site/install.sh | sh</code><button type="button" class="pill onsky" id="copy-src">Copy</button></div></div>
   </div>
@@ -373,7 +575,7 @@ free models included
     </div>
     <nav class="ft-cols" aria-label="Footer">
       <div><h4>Product</h4><ul><li><a href="#how">How it works</a></li><li><a href="#features">Features</a></li><li><a href="#faq">FAQ</a></li><li><a href="#download">Download</a></li></ul></div>
-      <div><h4>Resources</h4><ul><li><a href="https://github.com/AwaisSDev/Ymux#readme" target="_blank" rel="noopener">Docs</a></li><li><a href="https://github.com/AwaisSDev/Ymux/releases" target="_blank" rel="noopener">Releases</a></li><li><a href="https://github.com/AwaisSDev/Ymux/issues" target="_blank" rel="noopener">Report an issue</a></li></ul></div>
+      <div><h4>Resources</h4><ul><li><a href="/docs">Docs</a></li><li><a href="/llms.txt">llms.txt</a></li><li><a href="https://github.com/AwaisSDev/Ymux/releases" target="_blank" rel="noopener">Releases</a></li><li><a href="https://github.com/AwaisSDev/Ymux/issues" target="_blank" rel="noopener">Report an issue</a></li></ul></div>
       <div><h4>Legal</h4><ul><li><a href="/privacy">Privacy</a></li><li><a href="https://github.com/AwaisSDev/Ymux/blob/HEAD/LICENSE" target="_blank" rel="noopener">MIT license</a></li></ul></div>
     </nav>
   </div>

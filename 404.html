@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Page not found · YMUX</title>
+<meta name="description" content="This page doesn't exist. YMUX is a free terminal for AI coding agents: run Claude Code, Codex and Gemini CLI side by side.">
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#1D55E3">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&family=Geist+Mono:wght@400&display=swap">
+<style>
+:root { --ink: #111214; --line: #E7E6E2; --alt: #F4F4F2; --sky: #1D55E3; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: #fff; color: var(--ink); font: 400 16px/1.55 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; display: flex; flex-direction: column; }
+a { color: inherit; }
+.card { position: relative; flex: 1; margin: 10px; border-radius: 24px; overflow: hidden; isolation: isolate; background: linear-gradient(180deg, #1D55E3 0%, #2F74EA 55%, #4C95F0 100%); color: #fff; display: flex; flex-direction: column; min-height: 560px; }
+@supports (corner-shape: squircle) { .card { border-radius: 38px; corner-shape: squircle; } }
+.nav { width: min(1240px, 100% - 48px); margin: 0 auto; height: 84px; display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 3; }
+.brand { font: 600 16px/1 "Inter Tight", "Inter", sans-serif; letter-spacing: .02em; text-decoration: none; }
+.nav a.gh { font-size: 15px; font-weight: 500; text-decoration: none; padding: 9px 14px; border-radius: 999px; }
+.nav a.gh:hover { background: rgba(255,255,255,.16); }
+.in { position: relative; z-index: 3; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 24px 170px; }
+.code { font: 500 clamp(96px, 18vw, 200px)/1 "Inter Tight", "Inter", sans-serif; letter-spacing: -.06em; opacity: .95; }
+h1 { font: 500 clamp(30px, 4vw, 46px)/1.08 "Inter Tight", "Inter", sans-serif; letter-spacing: -.04em; margin: 6px 0 0; }
+p.sub { margin: 14px auto 0; max-width: 470px; font-size: 17px; color: rgba(255,255,255,.9); text-wrap: balance; }
+.cta { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.pill { height: 48px; padding: 0 22px; display: inline-flex; align-items: center; border-radius: 999px; font: 600 15px/1 "Inter", sans-serif; text-decoration: none; transition: background-color .15s ease; }
+.pill.solid { background: #fff; color: var(--ink); }
+.pill.solid:hover { background: #EEF5FE; }
+.pill.line { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.85); color: #fff; }
+.pill.line:hover { background: rgba(255,255,255,.14); }
+.links { margin: 34px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; font-size: 15px; }
+.links a { color: rgba(255,255,255,.92); text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.4); }
+.links a:hover { color: #fff; border-color: #fff; }
+.term { margin-top: 30px; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px; background: rgba(9, 26, 80, .35); font: 14px "Geist Mono", ui-monospace, monospace; color: #fff; max-width: 100%; overflow-x: auto; white-space: nowrap; }
+.term span { opacity: .6; }
+svg.scene { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 190px; z-index: 1; shape-rendering: crispEdges; }
+svg.clouds { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; shape-rendering: crispEdges; opacity: .9; }
+a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+footer { padding: 18px 24px 22px; text-align: center; font-size: 13px; color: #5f5e5a; }
+footer a { color: inherit; }
+@media (max-width: 600px) { .term { font-size: 12px; padding: 9px 12px; } .card { margin: 6px; border-radius: 18px; } .nav { width: calc(100% - 32px); height: 68px; } .in { padding-bottom: 140px; } svg.scene { height: 140px; } }
+@media (prefers-reduced-motion: reduce) { .pill { transition: none; } }
+</style>
+</head>
+<body>
+<main class="card">
+  <svg class="clouds" aria-hidden="true" viewBox="0 0 320 200" preserveAspectRatio="xMidYMin slice">
+    <g fill="#fff" opacity=".85">
+      <rect x="14" y="16" width="16" height="3"/><rect x="11" y="19" width="24" height="3"/><rect x="17" y="13" width="7" height="3"/>
+      <rect x="118" y="24" width="20" height="3"/><rect x="114" y="27" width="30" height="3"/><rect x="122" y="21" width="9" height="3"/>
+      <rect x="64" y="8" width="10" height="2"/><rect x="61" y="10" width="17" height="2"/>
+    </g>
+  </svg>
+  <header class="nav">
+    <a class="brand" href="/" aria-label="YMUX home">YMUX</a>
+    <a class="gh" href="https://github.com/AwaisSDev/Ymux">GitHub</a>
+  </header>
+  <div class="in">
+    <div class="code" aria-hidden="true">404</div>
+    <h1>This pane has exited.</h1>
+    <p class="sub">The page you asked for isn't here. It may have moved, or the link has a typo. Everything about YMUX is a click away.</p>
+    <div class="cta">
+      <a class="pill solid" href="/">Go to the home page</a>
+      <a class="pill line" href="/docs">Read the docs</a>
+    </div>
+    <ul class="links" aria-label="Popular pages">
+      <li><a href="/#download">Download</a></li>
+      <li><a href="/#features">Features</a></li>
+      <li><a href="/#faq">FAQ</a></li>
+      <li><a href="/privacy">Privacy</a></li>
+      <li><a href="https://github.com/AwaisSDev/Ymux/releases/latest">Latest release</a></li>
+    </ul>
+    <div class="term"><span>$</span> curl -fsSL https://ymux.site/install.sh | sh</div>
+  </div>
+  <svg class="scene" aria-hidden="true" viewBox="0 0 160 30" preserveAspectRatio="none">
+    <path fill="#2FA866" d="M0 14h10v-2h14v-2h22v2h12v2h18v-2h16v-2h20v2h14v2h12v-2h22v16H0z"/>
+    <path fill="#1FB86E" d="M0 20h16v-2h20v-2h26v2h16v2h20v-2h18v-2h20v2h24v12H0z"/>
+  </svg>
+</main>
+<footer>© 2026 Eris Labs · YMUX is open source under the <a href="https://github.com/AwaisSDev/Ymux/blob/HEAD/LICENSE">MIT license</a></footer>
+</body>
+</html>

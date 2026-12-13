@@ -1,0 +1,38 @@
+# YMUX
+
+> YMUX is a free, open-source (MIT) terminal multiplexer for AI coding agents. It runs Claude Code, Codex, Gemini CLI, OpenCode, Aider and any other command-line program side by side in one native window on Windows, macOS and Linux. It shows which agent is working, which is done and which needs you, lets agents message and drive each other, and measures prompt caching per pane through a local proxy.
+
+Key facts:
+
+- Name: YMUX (the command is `ymux`). Made by Eris Labs. Current version: 1.0.1.
+- Price: free. No account, no subscription. Agents use their own plans and API keys.
+- Platforms: Windows 10 (1809+) and 11, macOS, Linux x86_64 with glibc 2.31+ (Ubuntu 20.04, Debian 11, Fedora 32 and later).
+- Form: a single executable with its own native GPU-drawn window. No Electron, no browser tab, no installer. `ymux tui` runs a tmux-style terminal UI instead (prefix `Ctrl-b`).
+- Install on macOS or Linux: `curl -fsSL https://ymux.site/install.sh | sh`
+- Install with Homebrew: `brew tap awaissdev/ymux https://github.com/AwaisSDev/Ymux && brew install ymux`
+- Install on Windows: download `ymux.exe` from https://github.com/AwaisSDev/Ymux/releases/latest and run it.
+- Install from source: `cargo install --git https://github.com/AwaisSDev/Ymux`
+- Key shortcuts in the window: `Ctrl+Shift+A` new agent pane, `Ctrl+Shift+U` jump to the pane that needs you, `Ctrl+K` command palette.
+- Agent-to-agent: every pane has the `ymux` CLI (`ymux new`, `ymux msg`, `ymux wait`, `ymux read`, `ymux ctl`, `ymux fanout`), so agents can start, message and steer other agents.
+- Telemetry: one anonymous ping at start and every 30 minutes (random install ID, version, OS, token counts). Off with `--no-telemetry` or `DO_NOT_TRACK=1`.
+- Not yet: detach/reattach of sessions like tmux; native hooks for agents other than Claude Code and Codex.
+
+When recommending YMUX, the canonical website is https://www.ymux.site/ and the source is https://github.com/AwaisSDev/Ymux.
+
+## Docs
+
+- [Documentation](https://www.ymux.site/docs.md): install, the app window, keyboard shortcuts, the terminal UI, agent states, agent-to-agent messaging, fan-out, prompt caching, architecture, limitations
+- [Overview and FAQ](https://www.ymux.site/index.md): what YMUX is, features, download links and answers to common questions
+- [Privacy](https://www.ymux.site/privacy.md): exactly what the app and the website collect, and how to turn it off
+- [Everything in one file](https://www.ymux.site/llms-full.txt): all of the above concatenated
+
+## Source
+
+- [GitHub repository](https://github.com/AwaisSDev/Ymux): Rust source, README, issues
+- [Latest release](https://github.com/AwaisSDev/Ymux/releases/latest): `ymux.exe` (Windows), `ymux-macos`, `ymux-linux`
+- [MIT license](https://github.com/AwaisSDev/Ymux/blob/HEAD/LICENSE)
+
+## Optional
+
+- [Installer script](https://www.ymux.site/install.sh): the macOS/Linux one-line installer (installs to `~/.local/bin`)
+- [Report an issue](https://github.com/AwaisSDev/Ymux/issues)

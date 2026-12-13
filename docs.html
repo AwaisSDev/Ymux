@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Generated from docs.md by tools/build_docs.py. Edit docs.md, then run the script. -->
+<title>YMUX documentation: install, shortcuts, agent messaging and prompt caching</title>
+<meta name="description" content="YMUX documentation: install YMUX on Windows, macOS and Linux, run Claude Code, Codex and Gemini CLI side by side, keyboard shortcuts, agent-to-agent messaging, fan-out and prompt caching.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+<link rel="canonical" href="https://www.ymux.site/docs">
+<link rel="alternate" type="text/markdown" href="https://www.ymux.site/docs.md" title="YMUX documentation (Markdown)">
+<link rel="describedby" type="text/markdown" href="https://www.ymux.site/llms.txt">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="YMUX">
+<meta property="og:title" content="YMUX documentation">
+<meta property="og:description" content="YMUX documentation: install YMUX on Windows, macOS and Linux, run Claude Code, Codex and Gemini CLI side by side, keyboard shortcuts, agent-to-agent messaging, fan-out and prompt caching.">
+<meta property="og:url" content="https://www.ymux.site/docs">
+<meta property="og:image" content="https://www.ymux.site/og.jpg">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta property="og:image:alt" content="The YMUX window running four AI coding agents side by side">
+<meta property="og:locale" content="en_US">
+<meta property="article:modified_time" content="2026-12-13">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="YMUX documentation">
+<meta name="twitter:description" content="YMUX documentation: install YMUX on Windows, macOS and Linux, run Claude Code, Codex and Gemini CLI side by side, keyboard shortcuts, agent-to-agent messaging, fan-out and prompt caching.">
+<meta name="twitter:image" content="https://www.ymux.site/og.jpg">
+<meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0c" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400&display=swap">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "@id": "https://www.ymux.site/docs#article",
+   "headline": "YMUX documentation",
+   "description": "YMUX documentation: install YMUX on Windows, macOS and Linux, run Claude Code, Codex and Gemini CLI side by side, keyboard shortcuts, agent-to-agent messaging, fan-out and prompt caching.",
+   "abstract": "YMUX is a free, open-source terminal multiplexer for AI coding agents. It runs Claude Code, Codex, Gemini CLI, OpenCode, Aider and any other command-line program side by side in one native window on Windows, macOS and Linux. It shows which agent is working, which one is done and which one needs you, lets agents message and drive each other, and measures prompt caching per pane through a local proxy.",
+   "url": "https://www.ymux.site/docs",
+   "inLanguage": "en",
+   "dateModified": "2026-12-13",
+   "image": "https://www.ymux.site/og.jpg",
+   "author": {
+    "@id": "https://www.ymux.site/#org"
+   },
+   "publisher": {
+    "@id": "https://www.ymux.site/#org"
+   },
+   "isPartOf": {
+    "@id": "https://www.ymux.site/#website"
+   },
+   "about": {
+    "@id": "https://www.ymux.site/#software"
+   },
+   "proficiencyLevel": "Beginner"
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "YMUX",
+     "item": "https://www.ymux.site/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Documentation",
+     "item": "https://www.ymux.site/docs"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root { --page: #f4f3f0; --ink: #232220; --ink-2: #5f5e5a; --rule: rgba(35,34,32,.12); --code: rgba(35,34,32,.06); --pre: #ecebe7; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --page: #0d0d0c; --ink: #ededeb; --ink-2: #a3a29e; --rule: rgba(255,255,255,.1); --code: rgba(255,255,255,.07); --pre: #171716; color-scheme: dark; } }
+html, body { margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--page); color: var(--ink); font: 16px/1.65 "Inter", ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+main { max-width: 760px; margin: 0 auto; padding: 56px max(20px, env(safe-area-inset-right, 0px)) 96px max(20px, env(safe-area-inset-left, 0px)); }
+a { color: inherit; }
+nav.top { display: flex; gap: 18px; font-size: 14px; }
+nav.top a { color: var(--ink-2); text-decoration: none; }
+nav.top a:hover { color: var(--ink); }
+h1 { font-size: 40px; letter-spacing: -0.04em; line-height: 1.1; margin: 24px 0 8px; }
+h2 { font-size: 24px; letter-spacing: -0.03em; margin: 56px 0 10px; scroll-margin-top: 20px; }
+h3 { font-size: 17px; letter-spacing: -0.02em; margin: 32px 0 6px; scroll-margin-top: 20px; }
+p, li { color: var(--ink-2); }
+strong { color: var(--ink); font-weight: 600; }
+.meta { color: var(--ink-2); font-size: 14px; }
+code { font: 14px "Geist Mono", ui-monospace, monospace; background: var(--code); padding: 1px 6px; border-radius: 6px; color: var(--ink); }
+pre { background: var(--pre); border-radius: 12px; padding: 14px 16px; overflow-x: auto; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: 13.5px; white-space: pre; }
+ul, ol { padding-left: 20px; }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 14px 0; display: block; overflow-x: auto; }
+th, td { text-align: left; vertical-align: top; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--rule); }
+th { font-weight: 600; color: var(--ink); }
+td { color: var(--ink-2); }
+td code { white-space: nowrap; }
+.toc { margin: 28px 0 0; padding: 18px 22px; border: 1px solid var(--rule); border-radius: 14px; }
+.toc b { font-size: 13px; letter-spacing: .05em; text-transform: uppercase; }
+.toc ol { margin: 8px 0 0; columns: 2; column-gap: 32px; font-size: 14.5px; }
+.toc a { text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+@media (max-width: 600px) { .toc ol { columns: 1; } h1 { font-size: 32px; } }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 48px 0 24px; }
+a:focus-visible { outline: 2px solid #3A8CEC; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top" aria-label="Breadcrumb"><a href="/">← YMUX</a><a href="/#download">Download</a><a href="https://github.com/AwaisSDev/Ymux">GitHub</a></nav>
+<article>
+<h1>YMUX documentation</h1>
+<p class="meta">Updated <time datetime="2026-12-13">December 13, 2026</time> · Also as <a href="/docs.md">Markdown</a></p>
+<p>YMUX is a free, open-source terminal multiplexer for AI coding agents. It runs Claude Code, Codex, Gemini CLI, OpenCode, Aider and any other command-line program side by side in one native window on Windows, macOS and Linux. It shows which agent is working, which one is done and which one needs you, lets agents message and drive each other, and measures prompt caching per pane through a local proxy.</p>
+<p>Current version: 1.0.1. License: MIT. Source code: <a href="https://github.com/AwaisSDev/Ymux">github.com/AwaisSDev/Ymux</a>.</p>
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#install">Install</a></li><li><a href="#quick-start">Quick start</a></li><li><a href="#the-app-window">The app window</a></li><li><a href="#the-terminal-ui">The terminal UI</a></li><li><a href="#how-ymux-knows-an-agent-needs-you">How YMUX knows an agent needs you</a></li><li><a href="#agents-talking-to-each-other">Agents talking to each other</a></li><li><a href="#fan-out-research">Fan-out research</a></li><li><a href="#prompt-caching-measured">Prompt caching, measured</a></li><li><a href="#architecture">Architecture</a></li><li><a href="#not-done-yet">Not done yet</a></li><li><a href="#privacy-and-telemetry">Privacy and telemetry</a></li><li><a href="#license">License</a></li></ol></nav>
+<h2 id="install">Install</h2>
+<h3 id="macos-and-linux">macOS and Linux</h3>
+<p>One line. It installs the latest release to <code>~/.local/bin</code> (set <code>YMUX_INSTALL_DIR</code> to change it):</p>
+<pre><code class="language-bash">curl -fsSL https://ymux.site/install.sh | sh
+</code></pre>
+<p>On Linux (x86_64), YMUX runs on any distribution with glibc 2.31 or newer: Ubuntu 20.04, Debian 11, Fedora 32 and later.</p>
+<h3 id="homebrew">Homebrew</h3>
+<p>For macOS, and Linux on x86_64:</p>
+<pre><code class="language-bash">brew tap awaissdev/ymux https://github.com/AwaisSDev/Ymux
+brew install ymux
+</code></pre>
+<h3 id="windows-10-and-11">Windows 10 and 11</h3>
+<p>Download <code>ymux.exe</code> from <a href="https://github.com/AwaisSDev/Ymux/releases/latest">the latest release</a> and double-click it. Until the Microsoft Store listing is live, Windows shows "Windows protected your PC" for the unsigned file: click <strong>More info</strong>, then <strong>Run anyway</strong>. YMUX needs Windows 10 version 1809 or later for ConPTY. The default shell is <code>pwsh</code>, then <code>powershell</code>, then <code>cmd</code>. Set <code>YMUX_SHELL</code> to change it.</p>
+<h3 id="from-source">From source</h3>
+<pre><code class="language-bash">cargo install --git https://github.com/AwaisSDev/Ymux
+</code></pre>
+<p>There is nothing else to install: YMUX is one file. Run it and it opens in its own window.</p>
+<h2 id="quick-start">Quick start</h2>
+<pre><code class="language-bash">ymux                      # the app window, with your shell
+ymux -- claude            # the app with Claude Code in the first pane
+ymux tui                  # the terminal UI instead of a window
+ymux setup                # optional: hooks in ~/.claude/settings.json + the ymux skill
+</code></pre>
+<p>Press <code>Ctrl+Shift+A</code> to add an agent pane, or <code>Ctrl+K</code> to open the command palette. When a pane needs a decision, press <code>Ctrl+Shift+U</code> to jump to it.</p>
+<h2 id="the-app-window">The app window</h2>
+<p><code>ymux</code> opens a native window in the same process as the server: no browser, no Electron and no local web server. Closing the window quits YMUX. Terminals draw on the GPU in Geist Mono, with 16, 256 and true colours, wide characters and emoji. Text reflows when a pane changes width, scrollback included.</p>
+<p><code>ymux --no-window</code> runs the server and the first pane headless, as <code>ymux server</code> does.</p>
+<ul>
+<li><strong>Sidebar:</strong> one card per workspace, with its latest notification, git branch and folder, a chip per pane with a state dot, and a badge for panes that want you.</li>
+<li><strong>Panes:</strong> each has a header with the agent icon, title, branch and folder, the cache hit rate and cost, unread messages and a state chip: Working, Done or Needs you.</li>
+<li><strong>Notifications:</strong> toasts in the window, and desktop notifications when the window is in the background.</li>
+<li><strong>Splits:</strong> drag the gaps between panes to resize them.</li>
+<li><strong>Browser panes</strong> (<code>Ctrl+Shift+B</code>): open a page such as <code>localhost:3000</code> in your browser, with an "Open again" button in the pane.</li>
+<li><strong>Command palette</strong> (<code>Ctrl+K</code>): new terminal, Claude, Codex or Gemini panes, browser, workspace, rename, close, cache mode and keep-alive. Type a URL to open it, or a command to run it in a new pane.</li>
+<li><strong>Text size:</strong> <code>Ctrl+=</code>, <code>Ctrl+-</code>, <code>Ctrl+0</code>, or <code>Ctrl</code> with the mouse wheel.</li>
+</ul>
+<h3 id="keyboard-shortcuts">Keyboard shortcuts</h3>
+<table>
+<thead>
+<tr>
+<th>Shortcut</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Ctrl+K</code></td>
+<td>Command palette</td>
+</tr>
+<tr>
+<td><code>Ctrl+Shift+D</code> / <code>Ctrl+Shift+E</code></td>
+<td>Split right / down</td>
+</tr>
+<tr>
+<td><code>Ctrl+Shift+A</code></td>
+<td>New agent pane</td>
+</tr>
+<tr>
+<td><code>Ctrl+Shift+B</code></td>
+<td>Browser pane</td>
+</tr>
+<tr>
+<td><code>Ctrl+Shift+T</code></td>
+<td>New workspace</td>
+</tr>
+<tr>
+<td><code>Ctrl+Shift+W</code></td>
+<td>Close pane</td>
+</tr>
+<tr>
+<td><code>Ctrl+Shift+U</code></td>
+<td>Jump to the pane that needs you</td>
+</tr>
+<tr>
+<td><code>Ctrl+Alt+arrows</code></td>
+<td>Move focus</td>
+</tr>
+<tr>
+<td><code>Alt+1</code> to <code>Alt+9</code></td>
+<td>Switch workspace</td>
+</tr>
+<tr>
+<td><code>Ctrl+Shift+S</code></td>
+<td>Toggle sidebar</td>
+</tr>
+<tr>
+<td><code>Ctrl+C</code> / <code>Ctrl+V</code></td>
+<td>Copy (when text is selected) / paste</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-terminal-ui">The terminal UI</h2>
+<p><code>ymux tui</code> runs YMUX inside your current terminal, like tmux. The prefix is <code>Ctrl-b</code> (set <code>YMUX_PREFIX=C-a</code> to change it). After the prefix:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&#124;</code> or <code>%</code> / <code>-</code> or <code>"</code></td>
+<td>Split right / down</td>
+</tr>
+<tr>
+<td><code>a</code></td>
+<td>New agent pane (asks for the command, <code>claude</code> by default)</td>
+</tr>
+<tr>
+<td><code>c</code></td>
+<td>New workspace</td>
+</tr>
+<tr>
+<td><code>n</code>, <code>p</code>, <code>1</code> to <code>9</code></td>
+<td>Switch workspace</td>
+</tr>
+<tr>
+<td>Arrows or <code>hjkl</code> / <code>HJKL</code></td>
+<td>Move focus / resize</td>
+</tr>
+<tr>
+<td><code>z</code></td>
+<td>Zoom pane</td>
+</tr>
+<tr>
+<td><code>u</code></td>
+<td>Jump to the pane that needs you</td>
+</tr>
+<tr>
+<td><code>[</code></td>
+<td>Scroll mode (the mouse wheel works too)</td>
+</tr>
+<tr>
+<td><code>r</code> / <code>R</code></td>
+<td>Rename pane / workspace</td>
+</tr>
+<tr>
+<td><code>x</code></td>
+<td>Close pane</td>
+</tr>
+<tr>
+<td><code>b</code></td>
+<td>Toggle sidebar</td>
+</tr>
+<tr>
+<td><code>?</code></td>
+<td>Help</td>
+</tr>
+<tr>
+<td><code>q</code></td>
+<td>Quit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-ymux-knows-an-agent-needs-you">How YMUX knows an agent needs you</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>What it reports</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code hooks</td>
+<td>Prompt submitted: working. Permission prompt: needs you. Stop: done, with the last message as the notification. YMUX passes its hooks with <code>--settings</code>, so your own settings stay untouched.</td>
+</tr>
+<tr>
+<td>Codex</td>
+<td><code>notify</code> on launch: turn complete means done.</td>
+</tr>
+<tr>
+<td>Escape sequences from any program</td>
+<td>OSC 9, OSC 777 and OSC 99 notifications, OSC 9;4 progress, OSC 7 working directory, OSC 0/2 title, and BEL for attention.</td>
+</tr>
+<tr>
+<td>Output</td>
+<td>Quiet for 1.5 seconds (<code>--quiet-ms</code>) means idle.</td>
+</tr>
+</tbody>
+</table>
+<p>A pane waiting on a decision gets a red line, a count in the sidebar and a desktop notification.</p>
+<h2 id="agents-talking-to-each-other">Agents talking to each other</h2>
+<p>Every pane gets <code>YMUX_SOCKET</code>, <code>YMUX_PANE_ID</code>, <code>YMUX_WORKSPACE_ID</code>, <code>YMUX_PARENT_PANE</code> (when another pane started it), <code>ymux</code> on its <code>PATH</code>, and <code>ANTHROPIC_BASE_URL</code> pointing at the cache proxy. So an agent can start, watch and message other agents:</p>
+<pre><code class="language-bash">ymux new --agent claude --name tests --prompt &quot;run the tests and fix failures&quot;
+ymux wait tests --until done
+ymux read tests -n 40
+ymux msg --to tests &quot;also cover the Windows path case&quot;
+ymux msg --to parent --file report.md
+ymux inbox --wait 60
+ymux send p4 &quot;cargo build&quot; --enter
+ymux notify &quot;ready for review&quot;
+ymux events                     # JSON lines: notifications, messages, state changes
+</code></pre>
+<p>How a message reaches its target depends on the target's state:</p>
+<ul>
+<li><strong>Claude Code while busy:</strong> the message is queued and added as context at its next step through the <code>PostToolUse</code> hook. If Claude is about to stop, the <code>Stop</code> hook hands it the messages so it keeps going and answers them.</li>
+<li><strong>An agent idle at its prompt:</strong> the message is typed in, labelled as coming from a peer and not from the user.</li>
+<li><strong>An agent waiting on a permission dialog:</strong> never typed into. The message waits in its inbox.</li>
+<li><strong>Shells and other programs:</strong> the inbox (<code>ymux inbox</code>).</li>
+</ul>
+<h3 id="driving-another-agents-session">Driving another agent's session</h3>
+<p><code>ymux ctl</code> changes another Claude Code session's settings and runs commands in it. It waits until that agent is at its prompt, then prints the end of its screen.</p>
+<pre><code class="language-bash">ymux ctl tests model sonnet          # /model
+ymux ctl tests effort xhigh          # /effort
+ymux ctl tests mode plan             # permission mode
+ymux ctl tests run &quot;cargo test&quot;      # runs in that session's shell
+ymux ctl tests slash &quot;/review&quot;       # any slash command
+ymux ctl tests interrupt             # Esc
+</code></pre>
+<p><code>ctl</code> will never switch an agent to <code>bypassPermissions</code> or <code>dontAsk</code>: only you can turn off permission prompts.</p>
+<h2 id="fan-out-research">Fan-out research</h2>
+<p><code>ymux fanout</code> splits one question across several agents:</p>
+<pre><code class="language-bash">ymux fanout --agent claude --brief @brief.md \
+  --task &quot;survey prior art&quot; --task &quot;trace our code paths&quot; --task &quot;list the risks&quot; --wait
+</code></pre>
+<p>Each worker's prompt is the same brief, byte for byte, followed by its own task and where to write its report. YMUX starts the first worker and waits until its prompt prefix is in the cache, so the other workers read that prefix at a tenth of the price instead of each writing it again. Workers message the caller when they finish.</p>
+<h2 id="prompt-caching-measured">Prompt caching, measured</h2>
+<p>Every pane's Anthropic API traffic goes through a local proxy that streams responses through unchanged and records their usage, per pane:</p>
+<pre><code class="language-bash">ymux cache
+# p1  38 req  hit 96.1%  read 1.21M  write 48.2k  uncached 1.1k  out 31.0k  $0.4123 (no-cache $2.9010, saved 86%)
+</code></pre>
+<ul>
+<li><strong>Cache-health check:</strong> when a request reads much less from the cache than the previous request of the same conversation cached, the pane shows a red <code>cache miss!</code> pill and <code>ymux cache</code> explains why.</li>
+<li><strong><code>--cache-mode optimize</code>:</strong> for programs that send no <code>cache_control</code>, YMUX adds cache breakpoints (never more than four). Requests that already have them, such as Claude Code's, are forwarded byte for byte.</li>
+<li><strong><code>--keepalive</code>:</strong> keeps an idle pane's cache warm, so coming back costs a cache read instead of a full re-write. Off by default because it spends tokens.</li>
+<li><strong>Cache-stable panes:</strong> every pane gets the same agent system prompt, so they share one cached prefix.</li>
+</ul>
+<p><code>--no-proxy</code> turns the proxy off, and <code>ymux new --no-proxy</code> does it for one pane.</p>
+<h2 id="architecture">Architecture</h2>
+<ul>
+<li>One process holds the hub: workspaces, split trees, panes, inboxes and notifications.</li>
+<li>Panes run on ConPTY on Windows and a Unix pty elsewhere.</li>
+<li>The control socket is a named pipe on Windows and a Unix socket in a private directory elsewhere. The protocol is JSON lines; <code>ymux methods</code> lists every method.</li>
+<li><code>ymux server</code> runs the hub without a UI, for scripts and CI. <code>--session NAME</code> runs several independent servers.</li>
+</ul>
+<h2 id="not-done-yet">Not done yet</h2>
+<ul>
+<li>Panes live as long as the app. There is no detach and attach like tmux yet.</li>
+<li>Browser panes open in your browser rather than inside the window.</li>
+<li>Gemini CLI, OpenCode and other agents report state through escape sequences and output only, without native hooks yet.</li>
+</ul>
+<h2 id="privacy-and-telemetry">Privacy and telemetry</h2>
+<p>Release builds send one small anonymous ping when the app starts and every 30 minutes: a random install ID, the version, the OS and CPU architecture, and token counts from the cache proxy. Never file names, paths, commands, prompts, responses, terminal content, usernames or API keys. Turn it off with <code>--no-telemetry</code>, <code>YMUX_NO_TELEMETRY=1</code> or <code>DO_NOT_TRACK=1</code>. Details: <a href="https://www.ymux.site/privacy">Privacy</a>.</p>
+<h2 id="license">License</h2>
+<p>YMUX is open source under the <a href="https://github.com/AwaisSDev/Ymux/blob/HEAD/LICENSE">MIT license</a>. Bundled third-party files keep their own licenses.</p>
+</article>
+<hr>
+<p class="meta"><a href="/">YMUX</a> · <a href="/#download">Download</a> · <a href="/privacy">Privacy</a> · <a href="https://github.com/AwaisSDev/Ymux/issues">Report an issue</a> · © 2026 Eris Labs, MIT license</p>
+</main>
+</body>
+</html>
